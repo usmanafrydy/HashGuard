@@ -1,3 +1,4 @@
+
 """HashGuard desktop interface."""
 
 from pathlib import Path
@@ -7,6 +8,7 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
+from src.advisory_panel import AdvisoryPanel
 from src.baseline_manager import (
     create_baseline,
     load_baseline,
@@ -65,8 +67,14 @@ def build_window(window):
     window.title("HashGuard")
     window.minsize(500, 160)
 
-    panel = ttk.Frame(window, padding=20)
-    panel.pack(fill="both", expand=True)
+    tabs = ttk.Notebook(window)
+    tabs.pack(fill="both", expand=True)
+
+    panel = ttk.Frame(tabs, padding=20)
+    tabs.add(panel, text="File Monitor")
+
+    advisories_tab = AdvisoryPanel(tabs)
+    tabs.add(advisories_tab, text="Security Advisories")
 
     path_text = tk.StringVar(master=window, value="No folder selected")
     status_text = tk.StringVar(master=window)
