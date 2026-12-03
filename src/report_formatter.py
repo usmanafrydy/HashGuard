@@ -10,13 +10,14 @@ STATUS_LABELS = (
 )
 
 
-def format_report(baseline, comparison):
-    """
-    Return a text report without changing the supplied data.
+def format_report(baseline, comparison, *, status_filter=None):
+    """Build a report from a baseline and a completed comparison.
 
-    Use the baseline and result from compare_folder_with_baseline().
-    This function does not scan files or save the report.
+    The optional lowercase status filter applies to the file list.
+    The summary, verification warning, and errors describe the full scan.
     """
+    if status_filter is not None and status_filter not in dict(STATUS_LABELS):
+        raise ValueError(f"Unknown status filter: {status_filter}")
 
     baseline_status = (
         "Complete" if comparison["baseline_complete"] else "Incomplete"
@@ -51,28 +52,28 @@ def format_report(baseline, comparison):
     for status, label in STATUS_LABELS:
         lines.append(f"  {label}: {comparison['summary'][status]}")
 
-    lines.append(
-        f"  Total file results: {comparison['summary']['total']}"
-    )
+    lines.append(f"  Total file results: {comparison['summary']['total']}")
 
     lines.extend(["", "File results"])
-
     has_results = False
 
     for status, label in STATUS_LABELS:
+        if status_filter is not None and status != status_filter:
+            continue
+
         for relative_path in sorted(comparison["results"][status]):
             lines.append(f"  {label}: {relative_path}")
             has_results = True
 
     if not has_results:
-        lines.append("  No file results are available.")
+        if status_filter is None:
+            lines.append("  No file results are available.")
+        else:
+            lines.append(f"  No files with status {status_filter}.")
 
     error_groups = (
         ("Baseline errors", baseline["failed_files"]),
-        (
-            "Current scan errors",
-            comparison["current_scan"]["failed_files"],
-        ),
+        ("Current scan errors", comparison["current_scan"]["failed_files"]),
     )
 
     for title, errors in error_groups:
@@ -84,7 +85,6 @@ def format_report(baseline, comparison):
 
         for error in errors:
             path = error["path"]
-
             if path == ".":
                 path = "[selected folder]"
 

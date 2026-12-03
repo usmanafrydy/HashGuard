@@ -1,6 +1,6 @@
-
 """HashGuard desktop interface."""
 
+from functools import partial
 from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import Thread
@@ -16,12 +16,13 @@ from src.baseline_manager import (
     validate_baseline,
 )
 from src.change_detector import compare_folder_with_baseline
-from src.report_formatter import format_report
+from src.csv_exporter import export_comparison_csv
+from src.report_formatter import STATUS_LABELS, format_report
 
 
-def save_in_background(folder, destination, results):
+def save_in_background(folder, destination, results, *, exclusions=None):
     try:
-        baseline = create_baseline(folder)
+        baseline = create_baseline(folder, exclusions=exclusions)
         save_baseline(baseline, destination)
     except Exception as error:
         message = f"Could not save baseline: {error}"
@@ -80,6 +81,9 @@ def build_window(window):
     status_text = tk.StringVar(master=window)
     results = SimpleQueue()
     active_baseline = None
+    baseline_file = None
+    last_comparison = None
+    status_filter = tk.StringVar(master=window, value="All")
 
     def write_report(text):
         report_box.configure(state="normal")
@@ -89,7 +93,7 @@ def build_window(window):
         report_box.configure(state="disabled")
 
     def choose_folder():
-        nonlocal active_baseline
+        nonlocal active_baseline, baseline_file
 
         folder = filedialog.askdirectory(
             parent=window,
@@ -102,9 +106,10 @@ def build_window(window):
         selected = Path(folder)
         if selected != Path(path_text.get()):
             active_baseline = None
+            baseline_file = None
             path_text.set(str(selected))
             status_text.set("No active baseline.")
-            write_report("")
+            clear_comparison()
             compare_button.state(["disabled"])
 
         create_button.state(["!disabled"])
@@ -131,11 +136,17 @@ def build_window(window):
         status_text.set(message)
 
     def show_comparison_result(comparison, report_or_error):
+        nonlocal last_comparison
+
         if comparison is None:
             status_text.set(report_or_error)
             return
 
+        last_comparison = comparison
+        filter_box.configure(state="readonly")
+        export_button.state(["!disabled"])
         write_report(report_or_error)
+
         summary = comparison["summary"]
         if (
             not comparison["baseline_complete"]
@@ -145,6 +156,7 @@ def build_window(window):
             message = "Verification is incomplete."
         else:
             message = "Comparison finished."
+
         status_text.set(f"{message} File results: {summary['total']}.")
 
     def wait_for_result(on_result):
@@ -155,16 +167,20 @@ def build_window(window):
             return
 
         on_result(value, message)
+
         for button in (choose_button, create_button, load_button):
             button.state(["!disabled"])
+
         compare_button.state(
             ["!disabled"] if active_baseline is not None else ["disabled"]
         )
 
     def run_job(target, arguments, progress, on_result):
-        write_report("")
+        clear_comparison()
+
         for button in (choose_button, create_button, load_button, compare_button):
             button.state(["disabled"])
+
         status_text.set(progress)
 
         try:
@@ -176,10 +192,12 @@ def build_window(window):
         window.after(100, wait_for_result, on_result)
 
     def run_baseline_job(target, filename, progress):
-        nonlocal active_baseline
+        nonlocal active_baseline, baseline_file
+
         active_baseline = None
+        baseline_file = Path(filename)
         folder = Path(path_text.get())
-        run_job(target, (folder, Path(filename)), progress, show_baseline_result)
+        run_job(target, (folder, baseline_file), progress, show_baseline_result)
 
     def start_baseline():
         folder = Path(path_text.get())
@@ -196,8 +214,14 @@ def build_window(window):
         if not filename:
             return
 
+        rules = [
+            line.strip()
+            for line in exclusions_input.get("1.0", "end-1c").splitlines()
+            if line.strip()
+        ]
+
         run_baseline_job(
-            save_in_background,
+            partial(save_in_background, exclusions=rules),
             filename,
             "Scanning files and saving the baseline...",
         )
@@ -207,8 +231,7 @@ def build_window(window):
 
         filename = filedialog.askopenfilename(
             parent=window,
-            title="Load a HashGuard baseline",
-            initialdir=str(folder.parent),
+            title="Load a saved HashGuard baseline",
             filetypes=[("JSON files", "*.json")],
         )
         if not filename:
@@ -232,6 +255,51 @@ def build_window(window):
             show_comparison_result,
         )
 
+    def clear_comparison():
+        nonlocal last_comparison
+
+        last_comparison = None
+        status_filter.set("All")
+        filter_box.configure(state="disabled")
+        export_button.state(["disabled"])
+        write_report("")
+
+    def apply_filter(_event=None):
+        if last_comparison is None:
+            return
+
+        selection = status_filter.get()
+        key = None if selection == "All" else selection.lower()
+        write_report(
+            format_report(active_baseline, last_comparison, status_filter=key)
+        )
+
+    def export_csv():
+        if last_comparison is None:
+            return
+
+        filename = filedialog.asksaveasfilename(
+            parent=window,
+            title="Save full comparison outside the monitored folder",
+            initialdir=str(Path(active_baseline["root_path"]).parent),
+            initialfile="hashguard-report.csv",
+            defaultextension=".csv",
+            filetypes=[("CSV files", "*.csv")],
+        )
+        if not filename:
+            return
+
+        try:
+            destination = Path(filename).resolve()
+            if baseline_file is not None and destination == baseline_file.resolve():
+                raise ValueError("Choose a different file from the active baseline.")
+
+            export_comparison_csv(active_baseline, last_comparison, destination)
+        except (OSError, ValueError) as error:
+            status_text.set(f"Could not export CSV: {error}")
+        else:
+            status_text.set(f"Full comparison exported to {destination.name}.")
+
     ttk.Label(panel, text="Selected folder").pack(anchor="w")
 
     ttk.Label(
@@ -247,6 +315,14 @@ def build_window(window):
         command=choose_folder,
     )
     choose_button.pack(anchor="w")
+
+    ttk.Label(
+        panel,
+        text="Exclusions for new baselines (one rule per line)",
+    ).pack(anchor="w", pady=(6, 0))
+
+    exclusions_input = tk.Text(panel, height=2, width=40)
+    exclusions_input.pack(fill="x")
 
     create_button = ttk.Button(
         panel,
@@ -265,7 +341,10 @@ def build_window(window):
     load_button.pack(anchor="w", pady=(0, 6))
 
     compare_button = ttk.Button(
-        panel, text="Compare", command=start_comparison, state="disabled"
+        panel,
+        text="Compare",
+        command=start_comparison,
+        state="disabled",
     )
     compare_button.pack(anchor="w", pady=(0, 6))
 
@@ -275,6 +354,29 @@ def build_window(window):
         wraplength=460,
         justify="left",
     ).pack(anchor="w")
+
+    actions = ttk.Frame(panel)
+    actions.pack(fill="x", pady=(6, 0))
+
+    ttk.Label(actions, text="Show files").pack(side="left")
+
+    filter_box = ttk.Combobox(
+        actions,
+        textvariable=status_filter,
+        state="disabled",
+        width=12,
+        values=["All"] + [label for _, label in STATUS_LABELS],
+    )
+    filter_box.pack(side="left", padx=6)
+    filter_box.bind("<<ComboboxSelected>>", apply_filter)
+
+    export_button = ttk.Button(
+        actions,
+        text="Export Full CSV",
+        command=export_csv,
+        state="disabled",
+    )
+    export_button.pack(side="left")
 
     report_box = ScrolledText(
         panel, wrap="word", width=64, height=12, state="disabled"
