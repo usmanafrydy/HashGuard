@@ -231,6 +231,7 @@ def build_window(window):
 
         filename = filedialog.askopenfilename(
             parent=window,
+            initialdir=str(folder.parent),
             title="Load a saved HashGuard baseline",
             filetypes=[("JSON files", "*.json")],
         )
