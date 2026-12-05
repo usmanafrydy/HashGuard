@@ -1,308 +1,108 @@
-# HashGuard Initial Requirements
+# HashGuard Requirements
 
-## Project Details
+**Project** — HashGuard, a Python-based file integrity monitor
 
-**Project Title:** HashGuard — A Python-Based File Integrity Monitoring System
+**Course** — Software Construction and Development
 
-**Course:** Software Construction and Development
+**Instructor** — Engr. Muhammad Umer Haroon
 
-**Instructor:** Engr. Muhammad Umer Haroon
-
-## Group Members
-
-| Name | Roll Number |
+| Group member | Roll number |
 | --- | --- |
 | Usman Dawood Afridi | 47 |
 | Siaf Akbar | 43 |
 | Mushaf Mashood | 39 |
 
-## Document Status
-
-This document contains the initial requirements for HashGuard.
-The requirements may be refined as development progresses.
-
-## Problem Statement
-
-Files can be changed or deleted without the user noticing. Checking every file manually takes time, especially when there are many files in different folders. HashGuard will save a digital fingerprint, called a hash, for each file and compare it with the hash calculated during a later scan. This will help users find files that have been added, changed, or deleted. The user can then review these changes to decide whether they were expected.
-
-## Project Objectives
-
-- Create a trusted baseline of file hashes for a selected folder.
-- Detect files that have been added, modified, or deleted since the baseline was created.
-- Clearly report files that could not be checked.
-- Present scan results in a way that is easy to understand.
-- Allow users to export scan results for later review.
-- Help users stay informed about cybersecurity threats by retrieving
-  and displaying security advisories through web scraping.
-
-## Intended Users
-
-HashGuard is intended for students, developers, and other users who
-want to check important files on their computers for unexpected changes.
-
-- Students can check whether their project files have changed since
-  they created a baseline.
-- Developers can check source code and configuration files for
-  unexpected changes.
-- Other users can check selected documents and folders for added,
-  modified, or deleted files.
-
-## Functional Requirements
-
-- **FR-01 — Select a Folder:** The application shall allow the user
-  to select a local folder to scan.
-
-- **FR-02 — Scan Files:** The application shall scan files in the
-  selected folder and its subfolders, applying the configured exclusions.
-
-- **FR-03 — Calculate Hashes:** The application shall calculate a
-  SHA-256 hash for each readable file included in the scan.
-
-- **FR-04 — Create a Baseline:** The application shall allow the
-  user to save a reference containing the selected folder's
-  absolute path, baseline creation time, hash algorithm, and
-  exclusion settings. For each successfully checked file, it
-  shall store the path relative to the selected folder and its
-  SHA-256 hash. Files that could not be included shall be
-  recorded, and the baseline shall be marked as incomplete.
-
-- **FR-05 — Load and Validate a Baseline:** The application shall
-  allow the user to load a saved baseline for comparison with a
-  later scan. It shall check that the baseline contains the
-  required information and matches the selected folder. If the
-  baseline is invalid or belongs to a different folder, the
-  application shall explain the problem and stop the comparison.
-
-- **FR-06 — Detect Changes:** The application shall compare the
-  current scan with the baseline and identify added, modified,
-  deleted, and unchanged files where sufficient information is
-  available. If a file or location was not successfully checked
-  during baseline creation or the current scan, the application
-  shall report the affected comparison as unverified rather
-  than assign an unsupported change status.
-
-- **FR-07 — Report Verification Errors:** The application shall report
-  files or folders that could not be checked. Files in inaccessible
-  locations shall not automatically be classified as deleted.
-
-- **FR-08 — Configure Exclusions:** The application shall allow the
-  user to exclude selected folders or filename patterns from scanning.
-  The exclusions shall be recorded with the baseline and applied
-  during comparisons.
-
-- **FR-09 — Display Results:** The application shall display file
-  paths, their statuses, and a summary of the scan results.
-
-- **FR-10 — Export Reports:** The application shall allow the user
-  to export scan results as a CSV file.
-
-- **FR-11 — Preserve the Baseline:** Running a comparison scan shall
-  not automatically overwrite the saved baseline. Creating a new
-  baseline shall require an explicit user action.
-
-- **FR-12 — Retrieve Security Advisories:** The application shall
-  allow the user to manually retrieve security advisories from one
-  configured public cybersecurity website. It shall download the
-  webpage and extract advisory information from its HTML using
-  web scraping. The application shall display up to 10 recent
-  advisories, including their titles, publication dates when
-  available, and links to the original articles. It shall show
-  when the information was last successfully retrieved.
-
-- **FR-13 — Handle Advisory Retrieval Errors:** If the advisory
-  website cannot be reached or the expected information cannot
-  be extracted, the application shall display a clear error
-  message. A failed refresh shall preserve any previously
-  retrieved advisories and their last successful retrieval time.
-  The application shall indicate that the refresh failed.
-  Local file scanning and baseline comparison shall remain
-  available when advisory retrieval fails.
-
-## Acceptance Conditions
-
-### Baseline Creation (FR-04)
-
-- A baseline shall be created successfully when the selected folder has been scanned and the required baseline information has been saved.
-- The baseline shall contain the selected folder's absolute path, creation time, hash algorithm, exclusion settings, and file records.
-- Each successfully checked file shall have a relative path and SHA-256 hash stored in the baseline.
-- Files that cannot be checked shall be recorded as errors.
-- If files cannot be checked, the baseline shall be marked as incomplete.
-- The application shall not silently treat an incomplete baseline as fully verified.
-
-### Baseline Loading and Validation (FR-05)
-
-- A valid baseline shall load successfully when it contains all required information and belongs to the selected folder.
-- A baseline with missing, invalid, or corrupted required information shall be rejected.
-- A baseline belonging to a different folder shall not be used for comparison.
-- When baseline validation fails, the application shall display an understandable error message.
-- The comparison shall not proceed using an invalid baseline.
-
-### Change Detection (FR-06)
-
-- A file present in the current scan but absent from the baseline shall be classified as Added.
-- A file present in both scans with different SHA-256 hashes shall be classified as Modified.
-- A file present in the baseline but absent from a successfully completed current scan shall be classified as Deleted.
-- A file present in both scans with matching SHA-256 hashes shall be classified as Unchanged.
-- Files affected by incomplete scans or verification errors shall be classified as Unverified when their status cannot be reliably determined.
-- The comparison shall not classify inaccessible files or folders as Deleted without sufficient verification.
-- The comparison summary shall accurately reflect the number of files in each status.
-
-### Baseline Preservation (FR-11)
-
-- Performing a comparison shall not modify the existing baseline.
-- A new baseline shall only be created following an explicit user action.
-- The existing baseline shall remain available after a comparison is completed.
-
-## Non-Functional Requirements
-
-- **NFR-01 — Usability:** The interface shall use clear labels and
-  understandable messages. File statuses shall be shown using text,
-  so users do not have to rely only on colors.
-
-- **NFR-02 — Reliability:** A failure to read one file shall not stop
-  the application from checking other accessible files. Scans with
-  errors shall be clearly marked as incomplete.
-
-- **NFR-03 — Memory Efficiency:** The application shall read files
-  in chunks when calculating hashes rather than loading an entire
-  file into memory.
-
-- **NFR-04 — File Safety:** Scanning shall not modify or delete the
-  contents of monitored files. Application data and reports shall
-  be stored outside the monitored folder.
-
-- **NFR-05 — Maintainability:** The code shall be organized into
-  separate modules for scanning, hashing, comparison, storage,
-  reporting, security advisory retrieval, and the interface.
-  Each module shall have a clear responsibility.
-
-- **NFR-06 — Testability:** The core hashing, comparison, and
-  advisory HTML parsing functions shall be testable without
-  opening the desktop interface or making live internet requests.
-  Advisory parsing tests shall use saved sample HTML with known
-  expected results.
-
-- **NFR-07 — Compatibility:** The initial application shall be
-  developed and tested on Windows using Python 3. The tested
-  Python version shall be recorded in the project documentation.
-
-- **NFR-08 — Responsiveness:** The desktop interface shall remain
-  responsive while file scanning or security advisory retrieval
-  is running. It shall display progress information when available,
-  or a busy indicator when progress cannot be measured.
-
-## Prioritized Features
-
-### Must Have
-
-- Select and scan a local folder and its subfolders.
-- Calculate SHA-256 hashes for readable files.
-- Create and load a baseline.
-- Detect added, modified, deleted, and unchanged files.
-- Report unreadable files and incomplete scans.
-- Apply exclusion rules consistently.
-- Preserve the baseline unless the user explicitly creates a new one.
-- Display understandable scan results.
-- Retrieve and display security advisories through HTML web scraping.
-- Handle advisory retrieval failures without interrupting local
-  file scanning or baseline comparison.
-
-### Should Have
-
-- Provide a desktop interface for the scanning workflow.
-- Export scan results as a CSV report.
-- Allow users to filter results by file status.
-
-### Could Have
-
-- Store and display previous scan results.
-- Support periodic scanning while the application is open.
-- Preserve and select between multiple baseline versions.
-
-The Must Have features will be developed first. Should Have features
-remain planned for the semester version but will follow the core
-functionality. Could Have features are optional and depend on the
-time available.
-
-## Initial Assumptions
-
-- The user will create the baseline from files they consider trustworthy.
-  HashGuard will not determine whether those files were already unsafe.
-
-- The user will have permission to access the selected folder.
-  Any files that remain inaccessible will be reported as unverified.
-
-- The user will keep the baseline in a trusted location outside the
-  monitored folder and protect it from unauthorized changes.
-
-- Files are expected to remain reasonably stable during a scan.
-  If the application detects that a file changed while being read,
-  it will report that the file could not be reliably verified.
-
-- The application will run locally on the user's computer.
-  An internet connection will not be required for its core scanning
-  and comparison features.
-
-- Retrieving new security advisories will require an internet
-  connection and access to the configured cybersecurity website.
-  Previously retrieved advisories may become outdated, so their
-  last successful retrieval time will remain visible.
-
-## Project Constraints
-
-- The application will be developed in Python.
-
-- Windows will be the initial development and testing platform.
-  Support for other operating systems is outside the initial scope.
-
-- The project must be developed within the semester schedule and
-  with the resources available to the group.
-
-- Each scan will cover one selected local folder and its subfolders.
-  Remote computers and cloud storage services are outside the
-  initial scope.
-
-- SHA-256 will be used consistently for file content hashing.
-
-- Baselines and reports will be stored locally, outside the
-  monitored folder.
-
-- The initial version will use scans started by the user.
-  Periodic scanning is an optional later improvement.
-
-- The initial version will skip symbolic links and Windows junctions
-  rather than follow them to other locations.
-
-## Known Limitations
-
-- HashGuard will detect differences from a saved baseline, but it
-  will not determine whether a change was authorized or malicious.
-
-- The application will not prevent file changes, remove malware,
-  or restore modified or deleted files.
-
-- Changes made and then reversed between scans may go undetected.
-
-- A renamed or moved file will initially be reported as a deletion
-  at its original path and an addition at its new path.
-
-- Files that cannot be read will remain unverified. An incomplete
-  scan cannot confirm the integrity of every file in the folder.
-
-- If someone can alter both the monitored files and the trusted
-  baseline, they may be able to hide changes from the application.
-
-- Scanning time will depend on the number of files, their sizes,
-  and the computer's storage performance.
-
-- The initial version will check file contents. Changes only to
-  file permissions or other metadata will not be treated as
-  content modifications.
-
-- Changes to the source website's HTML structure may prevent
-  advisory retrieval until the scraping code is updated.
-  Website downtime or connection problems may also prevent updates.
-
-- Security advisories provide general cybersecurity information.
-  They do not establish whether a monitored file is malicious
-  or whether a particular file change is related to an advisory.
+**Document status** — Presentation draft awaiting group review. The published PDF is the earlier assignment draft. Task HG-05B covers the review and PDF update.
+
+## Problem, objectives, and users
+
+A file can keep its name and size even after someone edits its contents. Checking every file by hand also becomes difficult when a project contains many subfolders. HashGuard lets a user save a trusted starting point, called a baseline, and see what changed during a later scan.
+
+Students can check project folders, developers can check source code or configuration files, and other users can check documents. The goals are to identify content changes, explain anything the scan could not verify, and export results for review. The instructor's web scraping requirement is met through a separate Security Advisories tab.
+
+## Functional requirements
+
+| ID | What the application must do |
+| --- | --- |
+| FR-01 | Let the user choose one local folder for a scan. |
+| FR-02 | Scan regular files in that folder and its subfolders using the configured exclusions. Skip symbolic links and Windows junctions. Reject either as the selected root. |
+| FR-03 | Calculate a SHA-256 hash for each readable, included file. Record a verification error if the application detects that the file changed or was replaced while it was being read. |
+| FR-04 | Create a new JSON baseline outside the monitored folder. Save its format version, absolute root path, creation time with time zone, hash algorithm, exclusions, verified relative paths and hashes, errors, and completion status. |
+| FR-05 | Load and validate a saved baseline. Check its version, algorithm, timestamp, relative paths, hashes, error records, and completion status. Explain invalid data or a folder mismatch and stop the comparison. |
+| FR-06 | Compare the current files with the baseline and give each known file one of the five statuses defined below. |
+| FR-07 | Record files and folders that could not be checked, continue with accessible files, and distinguish baseline errors from current scan errors. |
+| FR-08 | Accept one exclusion rule per line when creating a baseline. Apply the saved rules during every comparison with that baseline. |
+| FR-09 | Display relative file paths, text statuses, counts for each status, and the total. Filtering by status changes the file list while keeping the full summary, completeness warning, and errors visible when applicable. |
+| FR-10 | Export the last completed comparison as a CSV outside the monitored folder without rescanning. Include every file result, one completion record for each scan, and all verification errors, regardless of the selected filter. |
+| FR-11 | Preserve the saved baseline during comparison and export. Require an explicit action and an unused destination to save another baseline. Protect the active baseline from being selected as the CSV output. |
+| FR-12 | On request, download the configured CISA advisory page and parse its HTML for up to ten recent advisory titles, available publication dates, and original article links. Display the last successful refresh time and let the user open an article. |
+| FR-13 | Explain connection, HTTP, and HTML extraction failures. Preserve the previous successful advisory list and its retrieval time during the current session. Keep local monitoring available. |
+
+## Acceptance conditions
+
+### Create, load, and preserve a baseline
+
+1. Select a folder containing `notes.txt` and save a baseline under a new name outside that folder. Its entry for `notes.txt` must contain a relative path and a 64-character lowercase hexadecimal SHA-256 hash.
+2. Reload the JSON for the same folder. A damaged JSON file, an invalid hash, or a baseline for a different folder must produce an understandable error and prevent comparison.
+3. If a read fails, the baseline must record the error, retain the hashes of readable files, and show **Incomplete**. A successfully scanned empty folder may have zero files and still be **Complete**.
+4. Run a comparison and export its report. The saved baseline must remain byte-for-byte identical. Trying to save another baseline under the existing name must preserve the original.
+
+### Classify files consistently
+
+| Status | When to use it |
+| --- | --- |
+| Added | Only the current scan has the file, the baseline was complete, and no recorded error affects the path. |
+| Modified | Both scans verified the path and the SHA-256 hashes differ. |
+| Deleted | Only the baseline has the file, the current scan was complete, and no recorded error affects the path. |
+| Unchanged | Both scans verified the path and the SHA-256 hashes match. |
+| Unverified | An error affects the known path, or an incomplete scan prevents the application from confirming an addition or deletion. |
+
+For example, if a previously scanned `private/` folder becomes inaccessible, its known files must appear as **Unverified**. A readable file elsewhere can still be **Unchanged**. If neither scan could see any filenames inside a folder, the report must show the folder error. The summary total counts file results only.
+
+### Check exclusions, filtering, and CSV export
+
+1. Start with `notes.txt`, `keep.txt`, `old.txt`, `debug.log`, and `cache/temp.txt`. Create a baseline with `*.log` and `cache/` on separate lines. The first rule matches filenames at any depth. The second excludes the root-relative `cache/` folder and its contents.
+2. Edit `notes.txt`, delete `old.txt`, create `new.txt`, and leave `keep.txt` alone. With two complete scans, expect one **Modified**, one **Deleted**, one **Added**, and one **Unchanged**. The total must be four. Editing the exclusion box after saving the baseline must have no effect on this comparison.
+3. Select **Modified** under **Show files**. Only `notes.txt` should appear in the file list. Click **Export Full CSV**. The exported file must include all four file results and two scan completion records. Even a comparison with zero file results must export the header and both completion records.
+
+### Check web scraping and offline behavior
+
+1. Use known sample HTML to check titles, links, the ten-item limit, and the **Date unavailable** label when a date is missing. A successful refresh must update the retrieval time.
+2. After a successful refresh, simulate a connection failure or a page with no recognizable advisories. The error must be visible, the previous articles and time must remain, and the user must be able to retry. If the first refresh fails, the list stays empty and the last successful refresh remains **Never**.
+3. During an advisory refresh, switch to **File Monitor**. It must remain usable. For the presentation, also refresh on the demonstration laptop and open one live CISA article.
+
+## Non-functional requirements
+
+| ID | Requirement |
+| --- | --- |
+| NFR-01 | Use clear labels, understandable messages, and text for every file status. |
+| NFR-02 | Continue with accessible files after a read error and clearly mark a scan with errors as incomplete. |
+| NFR-03 | Read file contents in chunks so memory use for hashing does not grow with the whole file size. |
+| NFR-04 | Read monitored files without modifying or deleting them. Store baselines and exported reports outside the monitored folder. |
+| NFR-05 | Keep scanning, hashing, baseline storage, comparison, reporting, advisory retrieval, and the desktop interface in modules with clear responsibilities. |
+| NFR-06 | Test core hashing, comparison, and advisory parsing independently of the desktop interface. Use saved sample HTML and controlled network responses so tests can run offline. |
+| NFR-07 | Develop and test on Windows using Python 3. Record the tested Python version and relevant dependencies in the project documentation. |
+| NFR-08 | Keep the desktop interface responsive during scanning and advisory retrieval. Run these operations in the background and display progress or a busy message. |
+
+## Priorities
+
+- **Must have** — Folder selection, recursive scanning, SHA-256 hashing, baseline creation and validation, exclusions, change detection, verification errors, baseline preservation, readable results, HTML advisory scraping, and refresh failure handling.
+- **Should have** — Desktop controls for the monitoring workflow, CSV export, status filtering, and a responsive interface during background work.
+- **Could have** — Stored scan history, periodic scans while the app is open, and managed baseline versions. Users can already save separate baseline files under different names.
+
+## Assumptions, constraints, and limitations
+
+- The semester version runs on Windows with Python 3 and checks one local folder per user-started scan. The team works within the semester schedule. Remote monitoring and cloud-service integration are outside this version's scope.
+- The user needs read access to the selected files and a trusted starting point. Store the baseline somewhere protected. A person who can alter both the files and the baseline can hide a change.
+- The destination for saving a baseline must support hard links and allow their creation. Hashing relies on the filesystem providing enough information to verify the identity of the file being read.
+- Scan time depends on file counts, file sizes, and storage speed. A scan reads files over time. Changes made and reversed between scans may go undetected.
+- Comparison is based on file contents. A permission-only change can leave the content hash unchanged. A rename can appear as a deletion at the old path and an addition at the new path.
+- The user decides whether a change was authorized. Malware removal, prevention, and file recovery are outside the project's scope.
+- Local comparison works offline. New advisories require internet access and a reachable CISA page with recognizable HTML. Advisories provide general information and cannot establish the cause of a local file change.
+
+## Related documents
+
+- [Product backlog and presentation checklist](backlog.md)
+- [Course alignment](course-alignment.md)
+- [Integration tests and recorded milestone results](integration-testing.md)
+- [Earlier requirements PDF](HashGuardInitialRequirements.pdf)

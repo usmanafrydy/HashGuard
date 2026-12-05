@@ -1,48 +1,62 @@
 # HashGuard Product Backlog
 
-This backlog records the project's planned work.
-Priorities, responsibilities, and statuses will be updated as development progresses.
+This backlog records the work for the Software Construction and Development semester project. For completed tasks, the names identify the recorded owner or the members who contributed the implementation and tests.
 
-## Priority Definitions
+## Priorities and status
 
-- Must: Essential for the initial working version.
-- Should: Planned after the core functionality works.
-- Could: Optional if time allows.
+| Priority | Meaning |
+| --- | --- |
+| Must | Essential to the semester project's core workflow |
+| Should | Planned for the semester version after the core workflow |
+| Could | Optional if the team has time |
+
+**To do** means work is pending. **In progress** means part of the task is still open. **Done** means the stated task has been completed and checked. The final presentation checks are listed separately below.
 
 ## Tasks
 
-| ID | Task | Priority | Owner | Status |
+| ID | Task | Priority | Owner or contributors | Status |
 | --- | --- | --- | --- | --- |
 | HG-01 | Create the public repository and initial README | Must | Usman | Done |
 | HG-02 | Draft the initial requirements document | Must | Usman | Done |
-| HG-03A | Review functional requirements and add acceptance conditions for baseline creation and change detection | Must | Siaf Akbar | Done |
-| HG-03B | Review error handling and limitations and [document related test scenarios](integration-testing.md) | Must | Mushaf | Done |
+| HG-03A | Review functional requirements and add acceptance conditions for baseline creation and change detection | Must | Siaf | Done |
+| HG-03B | Review error handling and limitations and document the related test scenarios | Must | Mushaf | Done |
 | HG-04 | Review backlog priorities and agree on responsibilities | Must | All members | Done |
 | HG-05A | Export the draft requirements to PDF and add it to the repository | Must | Usman | Done |
-| HG-05B | Finalize requirements after group review and update the Markdown and PDF copies | Must | Usman | To do |
-| HG-06 | Calculate the SHA-256 hash of a file | Must | Mushaf | Done |
-| HG-07 | Scan a folder and its subfolders with exclusion rules | Must | Usman | In progress |
-| HG-08 | Save and load a baseline without overwriting it during comparison | Must | Siaf Akbar | Done |
-| HG-09 | Detect added, modified, deleted, and unchanged files | Must | Siaf Akbar | Done |
-| HG-10 | Report unreadable files and incomplete scans | Must | Siaf Akbar | Done |
-| HG-11 | Display file statuses and a scan summary | Must | To be agreed | To do |
-| HG-12 | Write automated tests for hashing, comparison, and error handling | Must | To be agreed | In progress |
-| HG-13 | Build the desktop interface | Should | To be agreed | To do |
-| HG-14 | Export scan results as CSV | Should | To be agreed | To do |
-| HG-15 | Filter results by file status | Should | To be agreed | To do |
-| HG-16 | Store and display scan history | Could | To be agreed | To do |
+| HG-05B | Finalize the requirements after group review and update the Markdown and PDF copies | Must | Usman, with group review | In progress |
+| HG-06 | Calculate a file's SHA-256 hash | Must | Mushaf | Done |
+| HG-07 | Scan a folder and its subfolders using exclusion rules | Must | Usman | Done |
+| HG-08 | Save and load a baseline and preserve it during comparison | Must | Siaf (baseline manager), Mushaf (safe saving) | Done |
+| HG-09 | Detect added, modified, deleted, and unchanged files | Must | Siaf (comparison), Usman (verification fixes) | Done |
+| HG-10 | Report unreadable files and incomplete scans | Must | Siaf (verification tests), Usman (scanner errors) | Done |
+| HG-11 | Display file statuses, verification errors, and a scan summary | Must | Usman | Done |
+| HG-12 | Write automated tests for hashing, comparison, and error handling | Must | Mushaf, Siaf, Usman | Done |
+| HG-13 | Build the desktop interface for choosing a folder, managing baselines, and comparing files | Should | Usman | Done |
+| HG-14 | Export the full comparison as CSV from the desktop interface | Should | Mushaf (exporter), Usman (desktop control) | Done |
+| HG-15 | Filter displayed file results by status | Should | Usman | Done |
+| HG-16 | Store and display previous scan results | Could | To be agreed | To do |
 | HG-17 | Add periodic scanning while the application is open | Could | To be agreed | To do |
-| HG-18 | Preserve and select between baseline versions | Could | To be agreed | To do |
-| HG-19 | Build an HTML scraper to retrieve up to 10 security advisories | Must | Siaf Akbar | Done |
-| HG-20 | Display advisory titles, available publication dates, source links, and last successful retrieval time | Must | To be agreed | To do |
-| HG-21 | Handle advisory retrieval failures while preserving previous results and keeping file monitoring available | Must | Siaf Akbar | Done |
-| HG-22 | Write automated tests for advisory parsing and retrieval error handling | Must | Siaf Akbar | Done |
-| HG-23 | Keep the desktop interface responsive during scanning and advisory retrieval using background tasks | Should | To be agreed | To do |
+| HG-18 | Add managed baseline version history and selection | Could | To be agreed | To do |
+| HG-19 | Retrieve up to ten security advisories using an HTML scraper | Must | Siaf | Done |
+| HG-20 | Display advisory titles, available dates, original links, and the last successful retrieval time | Must | Usman (panel), Siaf (advisory data) | Done |
+| HG-21 | Handle retrieval failures, preserve the previous advisory results, and keep local monitoring available | Must | Siaf, Usman | Done |
+| HG-22 | Write automated tests for advisory parsing and retrieval failures | Must | Siaf | Done |
+| HG-23 | Keep the desktop interface responsive during scanning and advisory retrieval | Should | Usman (desktop workers), Mushaf (integration tests) | Done |
 
-## Working Rules
+## Where to check the implementation
 
-- Agree on an owner before starting a task.
-- Use To do, In progress, and Done to track progress.
-- Mark a task Done only after its completion has been checked.
-- Each member must make meaningful contributions using their own GitHub account.
-- Update this backlog when requirements or responsibilities change.
+- Scanning, exclusions, and handling of inaccessible folders are exercised together. [Scanner integration tests](../tests/test_scanner_integration.py)
+- Baseline management, comparison, reporting, and CSV export are checked across the full workflow. [End-to-end tests](../tests/test_end_to_end_integration.py)
+- Desktop controls connect the status filter and CSV exporter to the last comparison. [Desktop application](../src/desktop_app.py) · [Report formatter](../src/report_formatter.py)
+- Advisory panel tests cover a successful refresh, failure, retry, and switching tabs while a request is running. [Advisory panel tests](../tests/test_advisory_panel.py)
+- The team recorded its earlier Windows test results and test environment in the milestone report. [Integration testing](integration-testing.md)
+
+## Presentation checks still open
+
+- [ ] Run `python -m pytest -q tests` on the presentation laptop and record the result.
+- [ ] Create and reload a baseline on that laptop, change a sample file, filter the comparison, and export the full CSV.
+- [ ] Use **Refresh Advisories** on the presentation network and open one real CISA article.
+- [ ] Review [the requirements](requirements.md) with all three members, export the reviewed PDF, and then mark **HG-05B** Done.
+
+## Working rules
+
+Agree on an owner before beginning new work. Each member contributes through their own GitHub account. Update statuses after checking the result, and record changes to the agreed scope here.
