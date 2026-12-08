@@ -18,6 +18,8 @@ from src.baseline_manager import (
 from src.change_detector import compare_folder_with_baseline
 from src.csv_exporter import export_comparison_csv
 from src.report_formatter import STATUS_LABELS, format_report
+from src.scan_history import save_scan_history
+from src.scan_history_panel import ScanHistoryPanel
 
 
 def save_in_background(folder, destination, results, *, exclusions=None):
@@ -320,8 +322,9 @@ class ComparisonPane(ttk.Frame):
 class FileMonitor(ttk.Frame):
     """Connect folder and baseline controls to the existing HashGuard workers."""
 
-    def __init__(self, parent):
+    def __init__(self, parent, history_panel=None):
         super().__init__(parent, padding=(15, 10))
+        self.history_panel = history_panel
         self.columnconfigure(1, weight=1)
         self.rowconfigure(7, weight=1)
         self.folder = self.baseline_file = self.baseline = None
@@ -447,25 +450,57 @@ class FileMonitor(ttk.Frame):
 
     def baseline_ready(self, baseline, message):
         self.baseline = baseline
+
         if baseline is None:
             self.baseline_file = None
             self.baseline_text.set("No baseline loaded")
         else:
             state = "Complete" if baseline["complete"] else "Incomplete"
-            self.baseline_text.set(f"{self.baseline_file.name}\n{state} · {len(baseline['files'])} files")
+            self.baseline_text.set(
+                f"{self.baseline_file.name}\n{state} · {len(baseline['files'])} files"
+            )
+
             errors = baseline["failed_files"]
             if errors:
-                message += f"\n{len(errors)} errors. First: {errors[0]['path']} — {errors[0]['error']}"
+                message += (
+                    f"\n{len(errors)} errors. "
+                    f"First: {errors[0]['path']} — {errors[0]['error']}"
+                )
+
         self.status.set(message)
 
     def comparison_ready(self, comparison, report):
         if comparison is None:
             self.status.set(report)
             return
-        self.pane.set_result(self.baseline, comparison, report)
-        state = "Verification incomplete" if incomplete(comparison) else "Comparison complete"
-        self.status.set(f"{state} · {comparison['summary']['total']} file results")
 
+        self.pane.set_result(self.baseline, comparison, report)
+
+        state = (
+            "Verification incomplete"
+            if incomplete(comparison)
+            else "Comparison complete"
+        )
+
+        self.status.set(
+            f"{state} · {comparison['summary']['total']} file results"
+        )
+
+        try:
+            save_scan_history(comparison, self.folder)
+
+        except (OSError, ValueError) as error:
+            self.status.set(
+                f"{self.status.get()} · History save failed: {error}"
+            )
+
+        else:
+            self.status.set(
+                f"{self.status.get()} · History saved"
+            )
+
+            if self.history_panel is not None:
+                self.history_panel.refresh()
     def export_csv(self):
         name = filedialog.asksaveasfilename(
             parent=self, title="Save full comparison outside the monitored folder",
@@ -494,7 +529,11 @@ def build_window(window):
     configure_window(window)
     tabs = ttk.Notebook(window)
     tabs.pack(fill="both", expand=True)
-    tabs.add(FileMonitor(tabs), text="File Monitor")
+
+    history = ScanHistoryPanel(tabs)
+    monitor = FileMonitor(tabs, history_panel=history)
+
+    tabs.add(monitor, text="File Monitor")
     advisories = AdvisoryPanel(tabs)
     ttk.Label(advisories.refresh_button.master, text="CISA advisories",
               style="Title.TLabel").pack(side="left")
@@ -506,6 +545,7 @@ def build_window(window):
     advisories.articles.tag_bind("source", "<Enter>", lambda _e: advisories.articles.configure(cursor="hand2"))
     advisories.articles.tag_bind("source", "<Leave>", lambda _e: advisories.articles.configure(cursor="xterm"))
     tabs.add(advisories, text="Security Advisories")
+    tabs.add(history, text="Scan History")
 
 
 if __name__ == "__main__":
