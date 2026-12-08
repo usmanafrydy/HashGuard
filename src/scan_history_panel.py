@@ -145,7 +145,7 @@ class ScanHistoryPanel(ttk.Frame):
         self.status.set(f"{len(self.history)} saved scan(s)")
 
     def view_details(self):
-        """Show the selected scan's detailed results."""
+        """Show the selected scan's detailed results in a scrollable window."""
 
         selected = self.tree.selection()
 
@@ -200,8 +200,49 @@ class ScanHistoryPanel(ttk.Frame):
                 else:
                     details.append(str(item))
 
-        messagebox.showinfo(
-            "Scan Details",
-            "\n".join(details),
-            parent=self,
+        details_window = tk.Toplevel(self)
+        details_window.title("Scan Details")
+        details_window.geometry("750x550")
+        details_window.minsize(550, 400)
+        details_window.transient(self.winfo_toplevel())
+
+        details_window.columnconfigure(0, weight=1)
+        details_window.rowconfigure(0, weight=1)
+
+        text_area = tk.Text(
+            details_window,
+            wrap="word",
+            padx=10,
+            pady=10,
+            font=("Consolas", 10),
         )
+        text_area.grid(
+            row=0,
+            column=0,
+            sticky="nsew",
+            padx=(10, 0),
+            pady=10,
+        )
+
+        scrollbar = ttk.Scrollbar(
+            details_window,
+            orient="vertical",
+            command=text_area.yview,
+        )
+        scrollbar.grid(
+            row=0,
+            column=1,
+            sticky="ns",
+            padx=(0, 10),
+            pady=10,
+        )
+
+        text_area.configure(yscrollcommand=scrollbar.set)
+        text_area.insert("1.0", "\n".join(details))
+        text_area.configure(state="disabled")
+
+        ttk.Button(
+            details_window,
+            text="Close",
+            command=details_window.destroy,
+        ).grid(row=1, column=0, columnspan=2, pady=(0, 10))

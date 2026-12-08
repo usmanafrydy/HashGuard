@@ -41,6 +41,7 @@ This backlog records the work for the Software Construction and Development seme
 | HG-21 | Handle retrieval failures, preserve the previous advisory results, and keep local monitoring available | Must | Siaf, Usman | Done |
 | HG-22 | Write automated tests for advisory parsing and retrieval failures | Must | Siaf | Done |
 | HG-23 | Keep the desktop interface responsive during scanning and advisory retrieval | Should | Usman (desktop workers), Mushaf (integration tests) | Done |
+| HG-24 | Add a scrollable details window for previous scan results | Could | Siaf | Done |
 
 ## Where to check the implementation
 
