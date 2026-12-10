@@ -33,8 +33,8 @@ This backlog records the work for the Software Construction and Development seme
 | HG-13 | Build the desktop interface for choosing a folder, managing baselines, and comparing files | Should | Usman | Done |
 | HG-14 | Export the full comparison as CSV from the desktop interface | Should | Mushaf (exporter), Usman (desktop control) | Done |
 | HG-15 | Filter displayed file results by status | Should | Usman | Done |
-| HG-16 | Store and display previous scan results | Could | To be agreed | To do |
-| HG-17 | Add periodic scanning while the application is open | Could | To be agreed | To do |
+| HG-16 | Store and display previous scan results | Could | Siaf | Done |
+| HG-17 | Add periodic scanning while the application is open | Could | Siaf | Done |
 | HG-18 | Add managed baseline version history and selection | Could | To be agreed | To do |
 | HG-19 | Retrieve up to ten security advisories using an HTML scraper | Must | Siaf | Done |
 | HG-20 | Display advisory titles, available dates, original links, and the last successful retrieval time | Must | Usman (panel), Siaf (advisory data) | Done |
@@ -48,6 +48,8 @@ This backlog records the work for the Software Construction and Development seme
 - Scanning, exclusions, and handling of inaccessible folders are exercised together. [Scanner integration tests](../tests/test_scanner_integration.py)
 - Baseline management, comparison, reporting, and CSV export are checked across the full workflow. [End-to-end tests](../tests/test_end_to_end_integration.py)
 - Desktop controls connect the status filter and CSV exporter to the last comparison. [Desktop application](../src/desktop_app.py) · [Report formatter](../src/report_formatter.py)
+- Previous scan results are persisted and displayed in the desktop app. [Scan history storage](../src/scan_history.py) · [Scan history panel](../src/scan_history_panel.py) · [Scan history tests](../tests/test_scan_history.py)
+- The previous scan details window includes a scrollbar. [Scan history panel](../src/scan_history_panel.py)
 - Advisory panel tests cover a successful refresh, failure, retry, and switching tabs while a request is running. [Advisory panel tests](../tests/test_advisory_panel.py)
 - The team recorded its earlier Windows test results and test environment in the milestone report. [Integration testing](integration-testing.md)
 
