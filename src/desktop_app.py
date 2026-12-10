@@ -330,6 +330,10 @@ class FileMonitor(ttk.Frame):
         self.folder = self.baseline_file = self.baseline = None
         self.busy = False
         self.poll_id = None
+        self.periodic_id = None
+        self.periodic_active = False
+        self.interval = tk.IntVar(self, value=5)
+        self.periodic_status = tk.StringVar(self, "Periodic scanning stopped")
         self.folder_text = tk.StringVar(self, "No folder selected")
         self.baseline_text = tk.StringVar(self, "No baseline loaded")
         self.status = tk.StringVar(self, "Choose a folder to begin.")
@@ -362,6 +366,21 @@ class FileMonitor(ttk.Frame):
         self.compare = ttk.Button(actions, text="Compare", style="Action.TButton", command=self.compare_folder)
         self.compare.pack(fill="x", pady=(7, 0))
 
+        ttk.Separator(actions).pack(fill="x", pady=8)
+        ttk.Label(actions, text="Periodic scanning").pack(anchor="w")
+        ttk.Label(actions, textvariable=self.periodic_status, style="Quiet.TLabel").pack(anchor="w", pady=(2, 5))
+        interval_frame = ttk.Frame(actions)
+        interval_frame.pack(fill="x", pady=(0, 5))
+        ttk.Label(interval_frame, text="Interval (minutes)").pack(side="left")
+        self.interval_spin = ttk.Spinbox(interval_frame, from_=1, to=1440, textvariable=self.interval, width=6)
+        self.interval_spin.pack(side="right")
+        periodic_buttons = ttk.Frame(actions)
+        periodic_buttons.pack(fill="x")
+        self.periodic_start = ttk.Button(periodic_buttons, text="Start", command=self.start_periodic)
+        self.periodic_start.pack(side="left", fill="x", expand=True, padx=(0, 2))
+        self.periodic_stop = ttk.Button(periodic_buttons, text="Stop", command=self.stop_periodic)
+        self.periodic_stop.pack(side="left", fill="x", expand=True, padx=(2, 0))
+
         self.pane = ComparisonPane(self, self.export_csv)
         self.pane.grid(row=0, column=1, rowspan=8, sticky="nsew", padx=(15, 0))
         footer = ttk.Frame(self)
@@ -378,11 +397,15 @@ class FileMonitor(ttk.Frame):
         return "break"
 
     def sync_controls(self):
-        set_enabled(self.choose, not self.busy)
+        can_change_setup = not self.busy and not self.periodic_active
+        set_enabled(self.choose, can_change_setup)
         for button in (self.create, self.load):
-            set_enabled(button, self.folder is not None and not self.busy)
+            set_enabled(button, self.folder is not None and can_change_setup)
         set_enabled(self.compare, self.baseline is not None and not self.busy)
-        self.rules.configure(state="disabled" if self.busy else "normal")
+        set_enabled(self.periodic_start, self.baseline is not None and not self.busy and not self.periodic_active)
+        set_enabled(self.periodic_stop, self.periodic_active)
+        set_enabled(self.interval_spin, not self.busy and not self.periodic_active)
+        self.rules.configure(state='disabled' if not can_change_setup else 'normal')
 
     def choose_folder(self):
         name = filedialog.askdirectory(parent=self, title="Choose a folder to monitor", mustexist=True)
@@ -417,6 +440,48 @@ class FileMonitor(ttk.Frame):
         self.baseline_file = Path(name)
         self.baseline_text.set("Checking baseline…")
         self.run(worker, (self.folder, self.baseline_file), message, self.baseline_ready)
+
+    def start_periodic(self):
+        if self.baseline is None:
+            self.periodic_status.set("Load a baseline first.")
+            return
+        try:
+            minutes = self.interval.get()
+            if not 1 <= minutes <= 1440:
+                raise ValueError("Choose an interval from 1 to 1440 minutes.")
+        except (ValueError, tk.TclError):
+            self.periodic_status.set("Enter a valid interval (1–1440 minutes).")
+            return
+        self.periodic_active = True
+        self.periodic_status.set(f"Periodic scanning active · every {minutes} minute(s)")
+        self.sync_controls()
+        self.periodic_scan()
+
+    def stop_periodic(self):
+        self.periodic_active = False
+        if self.periodic_id is not None:
+            self.after_cancel(self.periodic_id)
+            self.periodic_id = None
+        self.periodic_status.set("Periodic scanning stopped")
+        self.sync_controls()
+
+    def schedule_periodic(self):
+        if self.periodic_active and self.periodic_id is None:
+            self.periodic_id = self.after(self.interval.get() * 60000, self.periodic_scan)
+
+    def periodic_scan(self):
+        self.periodic_id = None
+        if not self.periodic_active:
+            return
+        if self.busy:
+            self.periodic_id = self.after(1000, self.periodic_scan)
+            return
+        self.run(compare_in_background, (self.baseline, self.folder), "Periodic scan running…", self.periodic_comparison_ready)
+
+    def periodic_comparison_ready(self, comparison, report):
+        self.comparison_ready(comparison, report)
+        if self.periodic_active:
+            self.schedule_periodic()
 
     def compare_folder(self):
         self.run(compare_in_background, (self.baseline, self.folder), "Comparing files…", self.comparison_ready)
@@ -519,11 +584,15 @@ class FileMonitor(ttk.Frame):
             self.status.set(f"Full comparison exported to {destination.name}.")
 
     def destroy(self):
+        self.periodic_active = False
+        if self.periodic_id is not None:
+            self.after_cancel(self.periodic_id)
+            self.periodic_id = None
         if self.poll_id is not None:
             self.after_cancel(self.poll_id)
+            self.poll_id = None
         self.progress.stop()
         super().destroy()
-
 
 def build_window(window):
     configure_window(window)
