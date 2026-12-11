@@ -5,7 +5,7 @@ from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import Thread
 import tkinter as tk
-from tkinter import filedialog, font as tkfont, ttk
+from tkinter import filedialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from src.advisory_panel import AdvisoryPanel
@@ -17,6 +17,11 @@ from src.baseline_manager import (
 )
 from src.change_detector import compare_folder_with_baseline
 from src.csv_exporter import export_comparison_csv
+from src.desktop_theme import (
+    ActivityStrip, BG, EDGE, HoverButton, LAYER, MINT, MUTED, PANEL, SOFT,
+    STATUS, ScanSignal, StatusTile, TEXT, VIOLET, mix, rounded, shield, theme_for,
+)
+from src.package_panel import PackagePanel
 from src.report_formatter import STATUS_LABELS, format_report
 from src.scan_history import save_scan_history
 from src.scan_history_panel import ScanHistoryPanel
@@ -66,77 +71,7 @@ def compare_in_background(baseline, folder, results):
         results.put((comparison, report))
 
 
-INK = "#18323c"
-MUTED = "#50686d"
-PAPER = "#f1f5f3"
-WHITE = "#ffffff"
-LINE = "#c8d6d1"
-TEAL = "#076953"
-MINT = "#9defc9"
-STATUS_COLORS = {
-    "added": "#166554", "modified": "#86520e", "deleted": "#9b3445",
-    "unchanged": "#435c66", "unverified": "#674285",
-}
-TINTS = {"all": "#e4eee9", "added": "#e4f4eb", "modified": "#fff1d9",
-         "deleted": "#fae8eb", "unchanged": "#eaf1f3", "unverified": "#f2eaf9"}
 PAGE_SIZE = 80
-
-
-def configure_window(window):
-    """Set up the shared Tk theme and the application header."""
-    style = ttk.Style(window)
-    style.theme_use("clam")
-    fonts = set(tkfont.families(window))
-    family = "Inter" if "Inter" in fonts else tkfont.nametofont("TkDefaultFont").actual("family")
-    style.configure(".", font=(family, 10), foreground=INK, background=PAPER)
-    style.configure("TFrame", background=PAPER)
-    style.configure("Card.TFrame", background=WHITE)
-    style.configure("TLabel", background=PAPER)
-    style.configure("Title.TLabel", font=(family, 15, "bold"))
-    style.configure("CardTitle.TLabel", background=WHITE, font=(family, 16, "bold"))
-    style.configure("Card.TLabel", background=WHITE)
-    style.configure("Quiet.TLabel", foreground=MUTED, font=(family, 9))
-    style.configure("TButton", background="#e5eeea", bordercolor=LINE, lightcolor="#e5eeea",
-                    darkcolor="#e5eeea", relief="flat", padding=(9, 5))
-    style.map("TButton", background=[("disabled", PAPER), ("active", "#e0eee7")],
-              foreground=[("disabled", "#687a77")])
-    style.configure("Action.TButton", background=TEAL, foreground=WHITE, bordercolor=TEAL,
-                    lightcolor=TEAL, darkcolor=TEAL, font=(family, 10, "bold"))
-    style.map("Action.TButton", background=[("disabled", "#d8e4df"), ("active", "#08523f")],
-              foreground=[("disabled", "#546963"), ("!disabled", WHITE)])
-    for key, tint in TINTS.items():
-        name = f"{key}.Filter.Toolbutton"
-        style.configure(name, background=tint, foreground=STATUS_COLORS.get(key, INK),
-                        anchor="center", relief="flat", borderwidth=0,
-                        font=(family, 10, "bold"), padding=(3, 6))
-        style.map(name, background=[("disabled", PAPER), ("selected", INK), ("active", "#d7eae1")],
-                  foreground=[("disabled", MUTED), ("selected", WHITE)])
-    style.configure("TNotebook", background=PAPER, borderwidth=0, tabmargins=(14, 4, 0, 0))
-    style.configure("TNotebook.Tab", font=(family, 10, "bold"), borderwidth=0)
-    style.map("TNotebook.Tab", padding=[("selected", (16, 6)), ("!selected", (16, 6))],
-              background=[("selected", TEAL), ("!selected", PAPER)],
-              foreground=[("selected", WHITE), ("!selected", INK)])
-    style.configure("Treeview", fieldbackground=WHITE, background=WHITE, foreground=INK,
-                    rowheight=tkfont.nametofont("TkDefaultFont").metrics("linespace") + 12)
-    style.configure("Treeview.Heading", background="#e7efeb", foreground=INK, relief="flat",
-                    bordercolor=LINE, lightcolor="#e7efeb", darkcolor="#e7efeb",
-                    font=(family, 9, "bold"), padding=5)
-    style.map("Treeview", background=[("selected", INK)], foreground=[("selected", WHITE)])
-    style.configure("Horizontal.TProgressbar", background=TEAL)
-    window.title("HashGuard")
-    width = min(1100, window.winfo_screenwidth() - 30)
-    height = min(710, window.winfo_screenheight() - 80)
-    window.geometry(f"{width}x{height}")
-    window.minsize(min(780, width), min(500, height))
-
-    header = tk.Frame(window, bg=INK, padx=18, pady=9)
-    header.pack(fill="x")
-    tk.Label(header, text="#", font=(family, 17, "bold"), bg=MINT, fg=INK,
-             padx=6).pack(side="left")
-    tk.Label(header, text="HashGuard", font=(family, 20, "bold"), bg=INK,
-             fg=WHITE).pack(side="left", padx=10)
-    tk.Label(header, text="File integrity monitor", font=(family, 10), bg=INK,
-             fg="#c6d9d5").pack(side="right")
 
 
 def set_enabled(widget, enabled):
@@ -149,97 +84,148 @@ def incomplete(comparison):
 
 
 def text_dialog(parent, title, contents):
-    """Open a selectable, read-only view of a report or two file hashes."""
     dialog = tk.Toplevel(parent)
     dialog.title(title)
+    dialog.configure(bg=BG)
     dialog.transient(parent.winfo_toplevel())
-    dialog.geometry(f"{min(760, dialog.winfo_screenwidth() - 50)}x380")
-    text = ScrolledText(dialog, wrap="word", width=48, height=10, padx=14, pady=12,
-                        relief="flat", background=WHITE, foreground=INK, font="TkFixedFont")
-    text.pack(fill="both", expand=True, padx=10, pady=10)
+    dialog.geometry(f"{min(780, dialog.winfo_screenwidth()-40)}x400")
+    ttk.Label(dialog, text=title, style="Title.TLabel").pack(anchor="w", padx=16, pady=(12, 5))
+    text = ScrolledText(dialog, wrap="word", width=45, height=8, padx=12, pady=10,
+                        relief="flat", bg=PANEL, fg=TEXT, font=(theme_for(parent).mono, 10))
+    text.pack(fill="both", expand=True, padx=16, pady=6)
     text.insert("1.0", contents)
     text.configure(state="disabled")
-    ttk.Button(dialog, text="Close", command=dialog.destroy).pack(anchor="e", padx=10, pady=(0, 8))
-    dialog.bind("<Escape>", lambda _event: dialog.destroy())
+    HoverButton(dialog, "Close", dialog.destroy).pack(anchor="e", padx=16, pady=(0, 9))
+    dialog.bind("<Escape>", lambda _e: dialog.destroy())
     text.focus_set()
 
 
+def hash_dialog(parent, path, status, previous, current):
+    """Display exactly the hashes from the two scans."""
+    dialog = tk.Toplevel(parent)
+    dialog.title("File hashes")
+    dialog.configure(bg=BG)
+    dialog.transient(parent.winfo_toplevel())
+    dialog.geometry(f"{min(740, dialog.winfo_screenwidth()-40)}x350")
+    theme = theme_for(parent)
+    wrap = min(650, dialog.winfo_screenwidth()-85)
+    tk.Label(dialog, text=path, bg=BG, fg=TEXT, wraplength=wrap, justify="left",
+             font=(theme.family, 14, "bold")).pack(anchor="w", padx=16, pady=(12, 2))
+    tk.Label(dialog, text=status, bg=BG, fg=STATUS[status.lower()],
+             font=(theme.family, 10, "bold")).pack(anchor="w", padx=16)
+    for label, value in (("Baseline SHA-256", previous), ("Current SHA-256", current)):
+        box = ttk.Frame(dialog, style="Panel.TFrame", padding=(12, 6))
+        box.pack(fill="x", padx=16, pady=(8, 0))
+        ttk.Label(box, text=label, style="Note.TLabel").pack(anchor="w")
+        field = ttk.Entry(box, font=(theme.mono, 10))
+        field.insert(0, value or "No hash recorded")
+        field.state(["readonly"])
+        field.pack(fill="x", pady=(3, 0))
+    close = HoverButton(dialog, "Close", dialog.destroy)
+    close.pack(side="bottom", anchor="e", padx=16, pady=9)
+    dialog.bind("<Escape>", lambda _e: dialog.destroy())
+    close.focus_set()
+
+
+def status_dot(master, color):
+    image = tk.PhotoImage(master=master, width=14, height=14)
+    for y in range(14):
+        for x in range(14):
+            radius = (x-6.5)**2 + (y-6.5)**2
+            if radius <= 30:
+                image.put(color if radius < 13 else mix(PANEL, color, .40), (x, y))
+    return image
+
+
 class ComparisonPane(ttk.Frame):
-    """Filter the latest comparison, inspect hashes, and show scan errors."""
+    """Filtered views of a single, complete comparison."""
 
     def __init__(self, parent, export):
-        super().__init__(parent, style="Card.TFrame", padding=14)
+        super().__init__(parent)
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(4, weight=1)
+        self.rowconfigure(2, weight=1)
         self.baseline = self.comparison = None
         self.report = ""
         self.records = []
+        self.matches = []
         self.page = 0
+        self.pending = None
+        self.hover_row = None
         self.filter = tk.StringVar(self, "all")
         self.query = tk.StringVar(self)
 
-        top = ttk.Frame(self, style="Card.TFrame")
-        top.grid(row=0, column=0, sticky="ew")
-        ttk.Label(top, text="File results", style="CardTitle.TLabel").pack(side="left")
-        self.export_button = ttk.Button(top, text="Export Full CSV", command=export)
+        head = ttk.Frame(self)
+        head.grid(row=0, column=0, sticky="ew", pady=(0, 3))
+        ttk.Label(head, text="File results", style="Title.TLabel").pack(side="left")
+        self.export_button = HoverButton(head, "Export Full CSV", export)
         self.export_button.pack(side="right")
-        ttk.Label(self, text="Show files", style="Card.TLabel").grid(row=1, column=0, sticky="w", pady=(8, 3))
 
-        self.filters = ttk.Frame(self, style="Card.TFrame")
-        self.filters.grid(row=2, column=0, sticky="ew")
+        filters = ttk.Frame(self)
+        filters.grid(row=1, column=0, sticky="ew", pady=(3, 8))
         self.tiles = {}
-        for column, (key, label) in enumerate((("all", "All"), *STATUS_LABELS)):
-            button = ttk.Radiobutton(self.filters, style=f"{key}.Filter.Toolbutton", value=key,
-                                     variable=self.filter, command=self.first_page)
-            button.grid(row=0, column=column, sticky="ew", padx=2)
-            self.filters.columnconfigure(column, weight=1, uniform="filters")
-            self.tiles[key] = (button, label)
+        for i, (key, label) in enumerate((("all", "All"), *STATUS_LABELS)):
+            filters.columnconfigure(i, weight=1, uniform="filters")
+            tile = StatusTile(filters, key, label, self.select_filter)
+            tile.grid(row=0, column=i, sticky="ew", padx=(0 if i == 0 else 2, 0))
+            self.tiles[key] = tile
 
-        tools = ttk.Frame(self, style="Card.TFrame")
-        tools.grid(row=3, column=0, sticky="ew", pady=(10, 6))
-        ttk.Label(tools, text="Find path", style="Card.TLabel").pack(side="left", padx=(0, 7))
-        self.search = ttk.Entry(tools, textvariable=self.query, width=15)
+        sheet = tk.Frame(self, bg=PANEL, highlightbackground=EDGE, highlightthickness=1)
+        sheet.grid(row=2, column=0, sticky="nsew")
+        sheet.columnconfigure(0, weight=1)
+        sheet.rowconfigure(1, weight=1)
+        tools = ttk.Frame(sheet, style="Panel.TFrame", padding=(9, 7))
+        tools.grid(row=0, column=0, sticky="ew")
+        ttk.Label(tools, text="Find path", style="Note.TLabel").pack(side="left", padx=(0, 7))
+        self.search = ttk.Entry(tools, textvariable=self.query, width=12)
         self.search.pack(side="left", fill="x", expand=True)
-        self.detail = ttk.Button(tools, text="View hashes", command=self.inspect_file)
-        self.detail.pack(side="left", padx=(6, 0))
+        self.detail = HoverButton(tools, "View hashes", self.inspect_file)
+        self.detail.pack(side="right", padx=(7, 0))
 
-        table = ttk.Frame(self, style="Card.TFrame")
-        table.grid(row=4, column=0, sticky="nsew")
-        self.tree = ttk.Treeview(table, columns=("path", "status"), show="headings",
-                                 selectmode="browse", height=6)
+        table = ttk.Frame(sheet, style="Panel.TFrame")
+        table.grid(row=1, column=0, sticky="nsew")
+        self.tree = ttk.Treeview(table, columns=("path", "status"), displaycolumns=("path",),
+                                 selectmode="browse", show="tree headings", height=4)
+        self.tree.heading("#0", text="Status", anchor="w")
         self.tree.heading("path", text="Relative file path", anchor="w")
-        self.tree.heading("status", text="Status", anchor="w")
-        self.tree.column("path", width=185, minwidth=65, anchor="w")
-        self.tree.column("status", width=106, stretch=False, anchor="w")
+        self.tree.column("#0", width=128, minwidth=98, stretch=False)
+        self.tree.column("path", width=200, minwidth=60)
         scroll = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")
         self.tree.pack(side="left", fill="both", expand=True)
-        for key, color in STATUS_COLORS.items():
-            self.tree.tag_configure(key, foreground=color)
-        self.tree.tag_configure("stripe", background="#f4f8f6")
-        self.tree.bind("<<TreeviewSelect>>", self.selection_changed)
+        self.dots = {key: status_dot(self, STATUS[key]) for key, _ in STATUS_LABELS}
+        self.tree.tag_configure("hover", background="#243447")
+        self.tree.tag_configure("stripe", background="#182230")
+        self.tree.bind("<Motion>", self.row_hover)
+        self.tree.bind("<Leave>", lambda _e: self.mark_row(""))
+        self.tree.bind("<<TreeviewSelect>>", lambda _e: set_enabled(self.detail, bool(self.tree.selection())))
         self.tree.bind("<Return>", self.inspect_file)
         self.tree.bind("<Double-1>", self.double_click)
-        self.empty = ttk.Label(table, style="Card.TLabel", foreground=MUTED, anchor="center")
+        self.signal = ScanSignal(table)
 
-        footer = ttk.Frame(self, style="Card.TFrame")
-        footer.grid(row=5, column=0, sticky="ew", pady=(6, 0))
-        self.count = ttk.Label(footer, style="Card.TLabel")
+        self.errors = ScrolledText(sheet, height=2, width=15, wrap="word", padx=6, pady=3,
+                                   bg="#372c24", fg="#ffdaac", relief="flat", font="TkDefaultFont")
+        self.errors.grid(row=2, column=0, sticky="ew", padx=4)
+        footer = ttk.Frame(sheet, style="Panel.TFrame", padding=(8, 5))
+        footer.grid(row=3, column=0, sticky="ew")
+        self.count = ttk.Label(footer, style="Note.TLabel")
         self.count.pack(side="left")
-        self.next = ttk.Button(footer, text="Next", command=lambda: self.show_page(self.page + 1))
-        self.previous = ttk.Button(footer, text="Previous", command=lambda: self.show_page(self.page - 1))
-        self.next.pack(side="right")
-        self.previous.pack(side="right", padx=3)
-        self.full = ttk.Button(footer, text="Full report",
-                               command=lambda: text_dialog(self, "Full scan report", self.report))
-        self.full.pack(side="right", padx=3)
-
-        self.errors = ScrolledText(self, height=3, width=20, wrap="word", padx=6, pady=3,
-                                   bg="#fff1d6", fg="#65400c", relief="flat", font="TkDefaultFont")
-        self.errors.grid(row=6, column=0, sticky="ew", pady=(5, 0))
+        self.next = HoverButton(footer, "Next", lambda: self.show_page(self.page+1), "quiet")
+        self.previous = HoverButton(footer, "Previous", lambda: self.show_page(self.page-1), "quiet")
+        self.full = HoverButton(footer, "Full report", lambda: text_dialog(self, "Full scan report", self.report))
+        for button in (self.next, self.previous, self.full):
+            button.pack(side="right", padx=(4, 0))
         self.query.trace_add("write", lambda *_: self.first_page())
         self.set_result(None, None, "")
+
+    def select_filter(self, key):
+        if self.comparison is None:
+            return
+        self.filter.set(key)
+        for name, tile in self.tiles.items():
+            tile.selected = name == key
+            tile.draw()
+        self.first_page()
 
     def set_result(self, baseline, comparison, report):
         self.baseline, self.comparison, self.report = baseline, comparison, report
@@ -247,13 +233,13 @@ class ComparisonPane(ttk.Frame):
         if comparison is not None:
             self.records = sorted((path, key, label) for key, label in STATUS_LABELS
                                   for path in comparison["results"][key])
-        for key, (button, label) in self.tiles.items():
-            number = "—" if comparison is None else comparison["summary"]["total" if key == "all" else key]
-            button.configure(text=f"{number}\n{label}")
-            set_enabled(button, comparison is not None)
+        self.filter.set("all")
+        for key, tile in self.tiles.items():
+            tile.selected = key == "all" and comparison is not None
+            counts = comparison["summary"] if comparison is not None else {}
+            tile.populate(counts.get("total" if key == "all" else key), counts.get("total", 0))
         for widget in (self.search, self.full, self.export_button):
             set_enabled(widget, comparison is not None)
-        self.filter.set("all")
         self.query.set("")
         self.errors.grid_remove()
         if comparison is not None and incomplete(comparison):
@@ -269,6 +255,10 @@ class ComparisonPane(ttk.Frame):
             self.errors.configure(state="disabled")
             self.errors.grid()
 
+    def set_busy(self, message):
+        self.pending = message
+        self.show_page(0)
+
     def first_page(self):
         query = self.query.get().casefold()
         status = self.filter.get()
@@ -278,55 +268,69 @@ class ComparisonPane(ttk.Frame):
 
     def show_page(self, page):
         size = len(self.matches)
-        self.page = max(0, min(page, max(0, (size - 1) // PAGE_SIZE)))
-        start = self.page * PAGE_SIZE
+        self.page = max(0, min(page, max(0, (size-1)//PAGE_SIZE)))
+        start = self.page*PAGE_SIZE
+        self.mark_row("")
         children = self.tree.get_children()
         if children:
             self.tree.delete(*children)
-        for index, (path, key, label) in enumerate(self.matches[start:start + PAGE_SIZE]):
-            tags = (key, "stripe") if index % 2 else (key,)
-            self.tree.insert("", "end", values=(path, label), tags=tags)
+        for i, (path, key, label) in enumerate(self.matches[start:start+PAGE_SIZE]):
+            self.tree.insert("", "end", text=label, image=self.dots[key], values=(path, label),
+                             tags=("stripe",) if i % 2 else ())
         self.tree.yview_moveto(0)
         set_enabled(self.detail, False)
         set_enabled(self.previous, self.page > 0)
         set_enabled(self.next, start + PAGE_SIZE < size)
-        self.count.configure(text=f"{start + 1}–{min(start + PAGE_SIZE, size)} of {size}" if size else "")
+        self.count.configure(text=f"{start+1}–{min(start+PAGE_SIZE, size)} of {size} files" if size else "")
         if size:
-            self.empty.place_forget()
+            self.signal.hide()
+        elif self.pending:
+            self.signal.show("busy", self.pending)
+        elif self.comparison is None:
+            self.signal.show("empty", "Compare a folder to see its files.")
         else:
-            message = "No matching files." if self.comparison is not None else "Compare a folder to see its files."
-            self.empty.configure(text=message)
-            self.empty.place(relx=0.5, rely=0.55, anchor="center")
+            self.signal.show("empty", "No files match this view." if self.records else "No files in this comparison.")
 
-    def selection_changed(self, _event):
-        set_enabled(self.detail, bool(self.tree.selection()))
+    def row_hover(self, event):
+        row = self.tree.identify_row(event.y) if self.tree.identify_region(event.x, event.y) in ("tree", "cell") else ""
+        self.mark_row(row)
+
+    def mark_row(self, row):
+        if row == self.hover_row:
+            return
+        if self.hover_row and self.tree.exists(self.hover_row):
+            tags = self.tree.item(self.hover_row, "tags")
+            self.tree.item(self.hover_row, tags=tuple(t for t in tags if t != "hover"))
+        self.hover_row = row
+        if row:
+            self.tree.item(row, tags=("hover", *self.tree.item(row, "tags")))
+        self.tree.configure(cursor="hand2" if row else "")
 
     def double_click(self, event):
         row = self.tree.identify_row(event.y)
-        if row:
+        if row and self.tree.identify_region(event.x, event.y) in ("tree", "cell"):
             self.tree.selection_set(row)
             self.inspect_file()
+            return "break"
 
     def inspect_file(self, _event=None):
         selected = self.tree.selection()
-        if not selected or self.comparison is None:
-            return
-        row = selected[0]
-        path = self.tree.set(row, "path")
-        status = self.tree.set(row, "status")
-        old = self.baseline["files"].get(path, "No hash recorded")
-        new = self.comparison["current_scan"]["files"].get(path, "No hash recorded")
-        text_dialog(self, "File hashes", f"{path}\n{status}\n\nBaseline SHA-256\n{old}\n\nCurrent SHA-256\n{new}")
+        if selected and self.comparison is not None:
+            row = selected[0]
+            path = self.tree.set(row, "path")
+            hash_dialog(self, path, self.tree.set(row, "status"), self.baseline["files"].get(path),
+                        self.comparison["current_scan"]["files"].get(path))
+        return "break"
 
 
 class FileMonitor(ttk.Frame):
-    """Connect folder and baseline controls to the existing HashGuard workers."""
+    """Keep the chosen folder, trusted baseline and most recent comparison together."""
 
     def __init__(self, parent, history_panel=None):
-        super().__init__(parent, padding=(15, 10))
+        super().__init__(parent, padding=(15, 12))
         self.history_panel = history_panel
         self.columnconfigure(1, weight=1)
-        self.rowconfigure(7, weight=1)
+        self.rowconfigure(0, weight=1)
         self.folder = self.baseline_file = self.baseline = None
         self.busy = False
         self.poll_id = None
@@ -337,59 +341,63 @@ class FileMonitor(ttk.Frame):
         self.folder_text = tk.StringVar(self, "No folder selected")
         self.baseline_text = tk.StringVar(self, "No baseline loaded")
         self.status = tk.StringVar(self, "Choose a folder to begin.")
+        theme = theme_for(self)
 
-        ttk.Label(self, text="Scan setup", style="Title.TLabel").grid(row=0, column=0, sticky="w")
-        ttk.Label(self, text="Monitored folder").grid(row=1, column=0, sticky="w", pady=(6, 2))
-        self.folder_entry = ttk.Entry(self, textvariable=self.folder_text, state="readonly", width=24)
+        side = tk.Frame(self, bg=PANEL, highlightbackground=EDGE, highlightthickness=1, padx=13, pady=10)
+        side.grid(row=0, column=0, rowspan=2, sticky="nsew", padx=(0, 14))
+        side.columnconfigure(0, weight=1)
+        ttk.Label(side, text="Scan setup", style="PanelTitle.TLabel").grid(row=0, column=0, sticky="w")
+        ttk.Label(side, text="Monitored folder", style="Note.TLabel").grid(row=1, column=0, sticky="w", pady=(8, 3))
+        self.folder_entry = ttk.Entry(side, textvariable=self.folder_text, state="readonly", width=23)
         self.folder_entry.grid(row=2, column=0, sticky="ew")
-        self.choose = ttk.Button(self, text="Choose Folder", command=self.choose_folder)
-        self.choose.grid(row=3, column=0, sticky="ew", pady=(4, 7))
-        ttk.Label(self, text="Exclusions for new baselines").grid(row=4, column=0, sticky="w")
-        self.rules = tk.Text(self, width=24, height=2, font="TkFixedFont", padx=5, pady=4,
-                             wrap="none", relief="solid", borderwidth=1, undo=True)
+        self.choose = HoverButton(self, "Choose Folder", self.choose_folder)
+        self.choose.grid(in_=side, row=3, column=0, sticky="ew", pady=(4, 8))
+
+        ttk.Label(side, text="Exclusions for new baselines", style="Note.TLabel").grid(row=4, column=0, sticky="w")
+        self.rules = tk.Text(side, width=21, height=2, font=(theme.mono, 9), padx=6, pady=3,
+                             wrap="none", relief="flat", bg=BG, fg=TEXT, insertbackground=MINT,
+                             highlightbackground=EDGE, highlightcolor=VIOLET, highlightthickness=1, undo=True)
         self.rules.grid(row=5, column=0, sticky="ew", pady=3)
         self.rules.bind("<Tab>", self.leave_rules)
-
-        actions = ttk.Frame(self)
-        actions.grid(row=6, column=0, sticky="new")
-        ttk.Label(actions, text="One rule per line, e.g. *.log or cache/", style="Quiet.TLabel").pack(anchor="w")
-        ttk.Separator(actions).pack(fill="x", pady=6)
-        ttk.Label(actions, text="Reference baseline").pack(anchor="w")
-        ttk.Label(actions, textvariable=self.baseline_text, wraplength=218,
-                  style="Quiet.TLabel").pack(anchor="w", pady=(2, 5))
-        buttons = ttk.Frame(actions)
-        buttons.pack(fill="x")
-        self.create = ttk.Button(buttons, text="Create Baseline", command=self.create_baseline)
+        ttk.Label(side, text="One rule per line, e.g. *.log or cache/", style="Note.TLabel").grid(row=6, column=0, sticky="w")
+        ttk.Separator(side).grid(row=7, column=0, sticky="ew", pady=8)
+        ttk.Label(side, text="Reference baseline", style="Panel.TLabel").grid(row=8, column=0, sticky="w")
+        self.reference = ttk.Label(side, textvariable=self.baseline_text, style="Note.TLabel",
+                                   width=24, anchor="w")
+        self.reference.grid(row=9, column=0, sticky="ew", pady=(2, 6))
+        buttons = ttk.Frame(side, style="Panel.TFrame")
+        buttons.grid(row=10, column=0, sticky="ew")
+        self.create = HoverButton(buttons, "Create Baseline", self.create_baseline)
+        self.load = HoverButton(buttons, "Load Baseline", self.load_baseline)
         self.create.pack(side="left", fill="x", expand=True, padx=(0, 2))
-        self.load = ttk.Button(buttons, text="Load Baseline", command=self.load_baseline)
         self.load.pack(side="left", fill="x", expand=True, padx=(2, 0))
-        self.compare = ttk.Button(actions, text="Compare", style="Action.TButton", command=self.compare_folder)
-        self.compare.pack(fill="x", pady=(7, 0))
+        self.compare = HoverButton(side, "Compare", self.compare_folder, "primary")
+        self.compare.grid(row=11, column=0, sticky="ew", pady=(6, 0))
 
-        ttk.Separator(actions).pack(fill="x", pady=8)
-        ttk.Label(actions, text="Periodic scanning").pack(anchor="w")
-        ttk.Label(actions, textvariable=self.periodic_status, style="Quiet.TLabel").pack(anchor="w", pady=(2, 5))
-        interval_frame = ttk.Frame(actions)
-        interval_frame.pack(fill="x", pady=(0, 5))
-        ttk.Label(interval_frame, text="Interval (minutes)").pack(side="left")
-        self.interval_spin = ttk.Spinbox(interval_frame, from_=1, to=1440, textvariable=self.interval, width=6)
-        self.interval_spin.pack(side="right")
-        periodic_buttons = ttk.Frame(actions)
-        periodic_buttons.pack(fill="x")
-        self.periodic_start = ttk.Button(periodic_buttons, text="Start", command=self.start_periodic)
-        self.periodic_start.pack(side="left", fill="x", expand=True, padx=(0, 2))
-        self.periodic_stop = ttk.Button(periodic_buttons, text="Stop", command=self.stop_periodic)
-        self.periodic_stop.pack(side="left", fill="x", expand=True, padx=(2, 0))
+        schedule = ttk.Frame(self, style="Panel.TFrame", padding=(9, 5))
+        schedule.grid(row=1, column=1, sticky="ew", pady=(6, 0))
+        schedule.columnconfigure(0, weight=1)
+        ttk.Label(schedule, text="Periodic scanning", style="Panel.TLabel").grid(row=0, column=0, sticky="w")
+        ttk.Label(schedule, text="Interval (minutes)", style="Note.TLabel").grid(row=0, column=1, padx=(4, 5))
+        self.interval_spin = ttk.Spinbox(schedule, from_=1, to=1440, textvariable=self.interval,
+                                         width=5, style="Interval.TSpinbox")
+        self.interval_spin.grid(row=0, column=2, sticky="e")
+        self.periodic_start = HoverButton(schedule, "Start", self.start_periodic)
+        self.periodic_start.grid(row=0, column=3, padx=(8, 3))
+        self.periodic_stop = HoverButton(schedule, "Stop", self.stop_periodic)
+        self.periodic_stop.grid(row=0, column=4)
+        ttk.Label(schedule, textvariable=self.periodic_status, style="Note.TLabel").grid(
+            row=1, column=0, columnspan=5, sticky="w", pady=(2, 0))
 
         self.pane = ComparisonPane(self, self.export_csv)
-        self.pane.grid(row=0, column=1, rowspan=8, sticky="nsew", padx=(15, 0))
+        self.pane.grid(row=0, column=1, sticky="nsew")
         footer = ttk.Frame(self)
-        footer.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        footer.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(7, 0))
         footer.columnconfigure(0, weight=1)
-        self.feedback = ttk.Label(footer, textvariable=self.status, style="Quiet.TLabel", anchor="w")
+        self.feedback = ttk.Label(footer, textvariable=self.status, style="Muted.TLabel", anchor="w")
         self.feedback.grid(row=0, column=0, sticky="ew")
-        self.feedback.bind("<Configure>", lambda e: self.feedback.configure(wraplength=max(100, e.width - 2)))
-        self.progress = ttk.Progressbar(footer, mode="indeterminate", length=92)
+        self.feedback.bind("<Configure>", lambda e: self.feedback.configure(wraplength=max(100,e.width-2)))
+        self.progress = ActivityStrip(footer)
         self.sync_controls()
 
     def leave_rules(self, _event):
@@ -491,6 +499,7 @@ class FileMonitor(ttk.Frame):
         self.pane.set_result(None, None, "")
         self.sync_controls()
         self.status.set(message)
+        self.pane.set_busy(message)
         self.progress.grid(row=0, column=1, padx=(8, 0))
         self.progress.start()
         replies = SimpleQueue()
@@ -510,6 +519,7 @@ class FileMonitor(ttk.Frame):
         self.progress.stop()
         self.progress.grid_remove()
         self.busy = False
+        self.pane.set_busy(None)
         finished(value, message)
         self.sync_controls()
 
@@ -566,6 +576,7 @@ class FileMonitor(ttk.Frame):
 
             if self.history_panel is not None:
                 self.history_panel.refresh()
+
     def export_csv(self):
         name = filedialog.asksaveasfilename(
             parent=self, title="Save full comparison outside the monitored folder",
@@ -594,27 +605,100 @@ class FileMonitor(ttk.Frame):
         self.progress.stop()
         super().destroy()
 
-def build_window(window):
-    configure_window(window)
-    tabs = ttk.Notebook(window)
-    tabs.pack(fill="both", expand=True)
 
+def configure_window(window):
+    theme = theme_for(window)
+    window.title("HashGuard")
+    window.configure(bg=BG)
+    width = min(1160, window.winfo_screenwidth()-32)
+    height = min(760, window.winfo_screenheight()-76)
+    window.geometry(f"{width}x{height}")
+    window.minsize(min(790, width), min(505, height))
+    return theme
+
+
+def build_window(window):
+    theme = configure_window(window)
+    header = tk.Frame(window, bg=PANEL, padx=12, pady=7)
+    header.pack(fill="x")
+    mark = tk.Canvas(header, width=43, height=43, bg=PANEL, highlightthickness=0)
+    mark.pack(side="left", padx=(0, 7))
+    rounded(mark, 2, 2, 41, 41, 10, fill="#203448", outline="#345266")
+    shield(mark, 22, 21, .94)
+    brand = tk.Frame(header, bg=PANEL)
+    brand.pack(side="left")
+    tk.Label(brand, text="HashGuard", font=(theme.family, 17, "bold"), bg=PANEL, fg=TEXT).pack(anchor="w")
+    tk.Label(brand, text="File integrity monitor", font=(theme.family, 9), bg=PANEL, fg=SOFT).pack(anchor="w")
+    tk.Frame(window, bg=EDGE, height=1).pack(fill="x")
+
+    tabs = ttk.Notebook(window, style="Hidden.TNotebook", takefocus=False)
+    tabs.pack(fill="both", expand=True)
     history = ScanHistoryPanel(tabs)
     monitor = FileMonitor(tabs, history_panel=history)
+    pages = (("File Monitor", monitor), ("Security Advisories", AdvisoryPanel(tabs)),
+             ("Package Check", PackagePanel(tabs)), ("Scan History", history))
+    for label, panel in pages:
+        tabs.add(panel, text=label)
+    tabs.enable_traversal()
 
-    tabs.add(monitor, text="File Monitor")
-    advisories = AdvisoryPanel(tabs)
-    ttk.Label(advisories.refresh_button.master, text="CISA advisories",
-              style="Title.TLabel").pack(side="left")
-    advisories.refresh_button.pack_configure(side="right")
-    advisories.refresh_button.configure(style="Action.TButton")
-    advisories.articles.configure(bg=WHITE, fg=INK, font="TkDefaultFont", padx=14, pady=8,
-                                 relief="flat", highlightthickness=1, highlightbackground=LINE)
-    advisories.articles.tag_configure("source", foreground=TEAL, spacing3=8)
-    advisories.articles.tag_bind("source", "<Enter>", lambda _e: advisories.articles.configure(cursor="hand2"))
-    advisories.articles.tag_bind("source", "<Leave>", lambda _e: advisories.articles.configure(cursor="xterm"))
-    tabs.add(advisories, text="Security Advisories")
-    tabs.add(history, text="Scan History")
+    navigation = tk.Frame(header, bg=PANEL)
+    navigation.pack(side="left", padx=(8, 0))
+    nav_buttons = []
+
+    def paint_tab(button, panel, hovered=False):
+        active = str(panel) == tabs.select()
+        color = LAYER if active or hovered else PANEL
+        ink = MINT if active else TEXT if hovered else SOFT
+        button.configure(bg=color, fg=ink, activebackground=LAYER, activeforeground=ink)
+
+    for i, (label, panel) in enumerate(pages):
+        navigation.columnconfigure(i, uniform="tabs", weight=1)
+        button = tk.Button(navigation, text=label, command=lambda tab=panel: tabs.select(tab),
+                           font=(theme.family, 9, "bold"), bg=PANEL, fg=SOFT,
+                           activebackground=LAYER, activeforeground=TEXT, bd=0, relief="flat",
+                           highlightthickness=1, highlightbackground=PANEL, highlightcolor=VIOLET,
+                           padx=3, pady=4, takefocus=True, cursor="hand2")
+        button.grid(row=0, column=i, sticky="ew", padx=1)
+        button.bind("<Enter>", lambda _e, b=button, p=panel: paint_tab(b, p, True))
+        button.bind("<Leave>", lambda _e, b=button, p=panel: paint_tab(b, p))
+        nav_buttons.append(button)
+    track = tk.Frame(navigation, bg=EDGE, height=2)
+    track.grid(row=1, column=0, columnspan=len(pages), sticky="ew")
+    indicator = tk.Frame(track, bg=MINT)
+    position = 0.0
+
+    def move_indicator(value):
+        nonlocal position
+        position = value
+        indicator.place(relx=value, rely=0, relwidth=1/len(pages), relheight=1)
+
+    def sync_tab(_event=None):
+        index = tabs.index(tabs.select())
+        for button, (_, panel) in zip(nav_buttons, pages):
+            paint_tab(button, panel)
+        start, end = position, index/len(pages)
+        if start == end:
+            theme.motion.stop(track, "tab")
+            move_indicator(end)
+        else:
+            theme.motion.animate(track, "tab", lambda t: move_indicator(start+(end-start)*t), .20)
+
+    def toggle_motion():
+        theme.motion.set_enabled(not theme.motion.enabled)
+        motion_button.configure(text="Motion on" if theme.motion.enabled else "Motion off")
+
+    motion_button = HoverButton(header, "Motion on", toggle_motion, "secondary")
+    motion_button.pack(side="right")
+    tabs.bind("<<NotebookTabChanged>>", sync_tab)
+    sync_tab()
+
+    def focus_search(_event):
+        if tabs.select() == str(monitor) and monitor.pane.search.instate(["!disabled"]):
+            monitor.pane.search.focus_set()
+            monitor.pane.search.selection_range(0, "end")
+            return "break"
+
+    window.bind("<Control-f>", focus_search, add="+")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # HashGuard
 
-HashGuard is a Python desktop application for our Software Construction and Development semester project. It saves a baseline, a list of file paths and their SHA-256 hashes, then compares a later scan with that list to show what changed. A second tab retrieves public cybersecurity advisories from CISA through HTML web scraping.
+HashGuard is a Python desktop application for our Software Construction and Development semester project. It saves a baseline of file paths and SHA-256 hashes, then compares a later scan with that baseline. **Security Advisories** retrieves CISA articles through HTML web scraping. **Package Check** uses the public PyPI JSON API to check whether a downloaded Python distribution matches its published file digest.
 
 ## Course and group members
 
@@ -23,7 +23,7 @@ Manually checking a collection of files for changes takes time. A file can keep 
 - Detect added, modified, deleted, and unchanged files.
 - Identify files that could not be verified and explain scan errors.
 - Let users exclude files or folders, filter results, and export a report.
-- Demonstrate web scraping, background work, modular design, and automated testing in a working desktop application.
+- Demonstrate HTML scraping, a JSON API request, background work, and automated testing in a working desktop application.
 
 ## Run on Windows
 
@@ -46,8 +46,14 @@ python -m pytest -q tests
 2. Enter `*.log` in the exclusions box. Put each rule on its own line. A rule such as `cache/` excludes that folder at the root of the selected directory.
 3. Click **Create Baseline** and save a new JSON file outside the monitored folder. On a later visit, select the same folder and use **Load Baseline**.
 4. Edit `notes.txt`, leave `keep.txt` as it is, and click **Compare**. Expect **Modified** for `notes.txt` and **Unchanged** for `keep.txt`. The saved exclusion rule keeps `debug.log` out of the results.
-5. Select **Modified** under **Show files**. The file list shows the matching path. The totals and verification errors still describe the whole scan.
+5. Click the **Modified** count above the file list. Use **Find path** to narrow the results and **View hashes** to inspect a file. The counts and verification errors describe the whole scan. The **Motion** button switches interface animations on or off.
 6. Click **Export Full CSV** and save the report outside the monitored folder. Its file rows include both `notes.txt` and `keep.txt`. It also includes scan completion information and any recorded errors.
+
+## Try periodic scanning and Scan History
+
+With a folder and baseline selected, choose an interval from 1 to 1440 minutes and click **Start** in File Monitor. The first comparison runs immediately. Further comparisons run while the app is open. **Stop** cancels future comparisons and allows a scan already in progress to finish.
+
+Open **Scan History** after a manual or scheduled comparison. Select a record and click **View Details** to see its verification status, totals and file results. HashGuard stores history locally in `data/scan_history.json`. Git ignores the generated `data/` folder.
 
 ## Try Security Advisories
 
@@ -55,15 +61,37 @@ Open **Security Advisories** and click **Refresh Advisories**. HashGuard request
 
 If a refresh fails, the tab shows an error. Articles from the last successful refresh in the current session stay visible with their retrieval time. Local file monitoring works offline.
 
+## Try Package Check
+
+1. From PowerShell, download a small public example wheel into your temporary folder. This command only downloads the file.
+
+   ```powershell
+   python -m pip download --no-deps --only-binary=:all: --dest "$env:TEMP\HashGuard-demo" sampleproject==4.0.0
+   ```
+
+2. In **Package Check**, click **Choose file**. Open `%TEMP%\HashGuard-demo` and select `sampleproject-4.0.0-py3-none-any.whl`. HashGuard fills in the project and version from the wheel filename.
+3. Click **Verify with PyPI**. HashGuard requests release metadata, finds the entry for that exact filename, and compares its published SHA-256 with the hash computed on your laptop. Expect **Hash match**. Click **View API response** and find the filename and its `digests.sha256` value in the JSON. [PyPI release JSON](https://pypi.org/pypi/sampleproject/4.0.0/json)
+4. To demonstrate **Hash mismatch**, make a copy in a new temporary folder and change the copy. Run the following, choose the wheel from the folder printed on the last line, and verify again. Hover over the digest strip or focus it and use the arrow keys to compare individual hash bytes.
+
+   ```powershell
+   $name = 'sampleproject-4.0.0-py3-none-any.whl'
+   $copy = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+   Copy-Item -LiteralPath "$env:TEMP\HashGuard-demo\$name" -Destination $copy.FullName
+   Add-Content -LiteralPath (Join-Path $copy.FullName $name) -Value 'Classroom demo'
+   $copy.FullName
+   ```
+
+The API request contains the public project and version. HashGuard reads the selected file locally. **Unable to verify** means the lookup or read could not establish a comparison. The API checks the identity of a specific release file. A matching hash cannot establish whether the published software is safe to run. [PyPI JSON API documentation](https://docs.pypi.org/api/json/#get-a-release)
+
 ## Technologies
 
 | Technology | Use in HashGuard |
 | --- | --- |
-| Python, Tkinter, and ttk | Desktop application and its two tabs |
+| Python, Tkinter, and ttk | Desktop tabs, interactive results, and optional animations |
 | `pathlib`, `os`, and `hashlib` | Folder traversal, file checks, and SHA-256 hashing |
 | `json`, `re`, and `csv` | Store baselines, validate SHA-256 hash strings, and export reports |
-| `requests` and Beautiful Soup | Download and parse CISA's HTML |
-| `threading` and `queue` | Run scans and advisory requests in the background |
+| `requests` and Beautiful Soup | Fetch PyPI release JSON and download and parse CISA's HTML |
+| `threading` and `queue` | Run scans, advisory requests, and package verification in the background |
 | `unittest`, `unittest.mock`, and `pytest` | Unit, integration, and desktop tests |
 | Git and GitHub | Team contributions and version history |
 
@@ -75,7 +103,7 @@ A **Modified** result means the file contents differ from the baseline. The user
 
 ## Current project status and documentation
 
-File monitoring, exclusion rules, status filtering, full CSV export, and the advisory panel are implemented. Remaining presentation work includes running the full suite on the presentation laptop, opening a live CISA article there, and completing the group requirements review.
+The desktop app includes file monitoring, exclusions, search and filtering, full CSV export, the CISA advisory panel, PyPI package verification, scan history, and periodic scanning. The presentation checklist includes checking both web features on the presentation network and completing the group requirements review.
 
 - [Semester requirements](docs/requirements.md)
 - [Earlier requirements PDF](docs/HashGuardInitialRequirements.pdf)
@@ -83,7 +111,7 @@ File monitoring, exclusion rules, status filtering, full CSV export, and the adv
 - [Course alignment](docs/course-alignment.md)
 - [Integration testing and recorded milestone results](docs/integration-testing.md)
 
-The PDF is the earlier assignment draft. Task **HG-05B** tracks exporting the reviewed requirements. Scan history, periodic scanning, and managed baseline versions are optional future work. SQLite is a possible storage choice if the team adds scan history.
+The PDF is the earlier assignment draft. Task **HG-05B** tracks exporting the reviewed requirements. Managed baseline version history is optional future work.
 
 ## Repository conventions
 
