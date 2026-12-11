@@ -35,7 +35,7 @@ This backlog records the work for the Software Construction and Development seme
 | HG-15 | Filter displayed file results by status | Should | Usman | Done |
 | HG-16 | Store and display previous scan results | Could | Siaf | Done |
 | HG-17 | Add periodic scanning while the application is open | Could | Siaf | Done |
-| HG-18 | Add managed baseline version history and selection | Could | Siaf | In Progress |
+| HG-18 | Add managed baseline version history and selection | Could | Siaf | Done |
 | HG-19 | Retrieve up to ten security advisories using an HTML scraper | Must | Siaf | Done |
 | HG-20 | Display advisory titles, available dates, original links, and the last successful retrieval time | Must | Usman (panel), Siaf (advisory data) | Done |
 | HG-21 | Handle retrieval failures, preserve the previous advisory results, and keep local monitoring available | Must | Siaf, Usman | Done |
