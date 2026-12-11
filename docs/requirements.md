@@ -18,7 +18,7 @@
 
 A file can keep its name and size even after someone edits its contents. Checking every file by hand also becomes difficult when a project contains many subfolders. HashGuard lets a user save a trusted starting point, called a baseline, and see what changed during a later scan.
 
-Students can check project folders, developers can check source code or configuration files, and other users can check documents. The goals are to identify content changes, explain anything the scan could not verify, and export results for review. The instructor's web scraping requirement is met through a separate Security Advisories tab.
+Students can check project folders, developers can check source code or configuration files, and other users can check documents. The goals are to identify content changes, explain anything the scan could not verify, and export results for review. The instructor requires both web scraping and API use. **Security Advisories** scrapes CISA's HTML. **Package Check** uses PyPI's release JSON to verify a downloaded file.
 
 ## Functional requirements
 
@@ -37,6 +37,8 @@ Students can check project folders, developers can check source code or configur
 | FR-11 | Preserve the saved baseline during comparison and export. Require an explicit action and an unused destination to save another baseline. Protect the active baseline from being selected as the CSV output. |
 | FR-12 | On request, download the configured CISA advisory page and parse its HTML for up to ten recent advisory titles, available publication dates, and original article links. Display the last successful refresh time and let the user open an article. |
 | FR-13 | Explain connection, HTTP, and HTML extraction failures. Preserve the previous successful advisory list and its retrieval time during the current session. Keep local monitoring available. |
+| FR-14 | On request, use the public PyPI release API to retrieve SHA-256 for the selected distribution's exact filename. Use the local hasher to compare the file with the registry value and display both hashes and the verdict. |
+| FR-15 | Distinguish an actual hash mismatch from a failed verification. Explain a missing release, an unlisted file, an invalid digest, a network failure, or a local read error. Editing the selected file or release in the form must clear the previous result. |
 
 ## Acceptance conditions
 
@@ -71,6 +73,13 @@ For example, if a previously scanned `private/` folder becomes inaccessible, its
 2. After a successful refresh, simulate a connection failure or a page with no recognizable advisories. The error must be visible, the previous articles and time must remain, and the user must be able to retry. If the first refresh fails, the list stays empty and the last successful refresh remains **Never**.
 3. During an advisory refresh, switch to **File Monitor**. It must remain usable. For the presentation, also refresh on the demonstration laptop and open one live CISA article.
 
+### Verify a downloaded Python package through an API
+
+1. Select an official wheel and confirm the suggested project and version. Before clicking **Verify with PyPI**, the application must make zero API requests.
+2. For the original file, expect **Hash match**. For a changed copy with the same filename, expect **Hash mismatch**. The user can inspect both digests and open the release's JSON response.
+3. For a missing release, an unlisted filename, an unusable response, a timeout, or a local read failure, expect **Unable to verify**. A previous match must clear. The user can retry and continue using **File Monitor** during a request.
+4. The outgoing request must contain only the public release coordinates. Selected file contents, local paths, and computed digests stay on the laptop.
+
 ## Non-functional requirements
 
 | ID | Requirement |
@@ -80,25 +89,26 @@ For example, if a previously scanned `private/` folder becomes inaccessible, its
 | NFR-03 | Read file contents in chunks so memory use for hashing does not grow with the whole file size. |
 | NFR-04 | Read monitored files without modifying or deleting them. Store baselines and exported reports outside the monitored folder. |
 | NFR-05 | Keep scanning, hashing, baseline storage, comparison, reporting, advisory retrieval, and the desktop interface in modules with clear responsibilities. |
-| NFR-06 | Test core hashing, comparison, and advisory parsing independently of the desktop interface. Use saved sample HTML and controlled network responses so tests can run offline. |
+| NFR-06 | Test hashing, comparison, advisory parsing, and package verification independently of the interface. Use sample HTML, JSON, and controlled network responses so automated tests can run offline. |
 | NFR-07 | Develop and test on Windows using Python 3. Record the tested Python version and relevant dependencies in the project documentation. |
-| NFR-08 | Keep the desktop interface responsive during scanning and advisory retrieval. Run these operations in the background and display progress or a busy message. |
+| NFR-08 | Keep the desktop interface responsive during scans, advisory retrieval, and API verification. Run these operations in background threads. Keep status text visible when the user switches off animation. |
 
 ## Priorities
 
-- **Must have** — Folder selection, recursive scanning, SHA-256 hashing, baseline creation and validation, exclusions, change detection, verification errors, baseline preservation, readable results, HTML advisory scraping, and refresh failure handling.
+- **Must have** — Folder selection, recursive scanning, SHA-256 hashing, baseline creation and validation, exclusions, change detection, verification errors, baseline preservation, readable results, HTML advisory scraping, PyPI API verification, and retrieval failure handling.
 - **Should have** — Desktop controls for the monitoring workflow, CSV export, status filtering, and a responsive interface during background work.
 - **Could have** — Stored scan history, periodic scans while the app is open, and managed baseline versions. Users can already save separate baseline files under different names.
 
 ## Assumptions, constraints, and limitations
 
-- The semester version runs on Windows with Python 3 and checks one local folder per user-started scan. The team works within the semester schedule. Remote monitoring and cloud-service integration are outside this version's scope.
+- The semester version runs on Windows with Python 3 and checks one local folder per user-started scan. Its two external data sources are CISA advisories and PyPI release metadata. File scanning and baseline storage run locally.
 - The user needs read access to the selected files and a trusted starting point. Store the baseline somewhere protected. A person who can alter both the files and the baseline can hide a change.
 - The destination for saving a baseline must support hard links and allow their creation. Hashing relies on the filesystem providing enough information to verify the identity of the file being read.
 - Scan time depends on file counts, file sizes, and storage speed. A scan reads files over time. Changes made and reversed between scans may go undetected.
 - Comparison is based on file contents. A permission-only change can leave the content hash unchanged. A rename can appear as a deletion at the old path and an addition at the new path.
 - The user decides whether a change was authorized. Malware removal, prevention, and file recovery are outside the project's scope.
 - Local comparison works offline. New advisories require internet access and a reachable CISA page with recognizable HTML. Advisories provide general information and cannot establish the cause of a local file change.
+- A new package verification requires a reachable PyPI release. A match confirms the downloaded bytes agree with the registry digest for the selected filename. Assessing the safety of the published software is a separate question.
 
 ## Related documents
 
