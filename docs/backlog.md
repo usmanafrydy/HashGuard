@@ -42,6 +42,7 @@ This backlog records the work for the Software Construction and Development seme
 | HG-22 | Write automated tests for advisory parsing and retrieval failures | Must | Siaf | Done |
 | HG-23 | Keep the desktop interface responsive during scanning and advisory retrieval | Should | Usman (desktop workers), Mushaf (integration tests) | Done |
 | HG-24 | Add a scrollable details window for previous scan results | Could | Siaf | Done |
+| HG-25 | Verify a local distribution against the PyPI release API and demonstrate a matching and changed file on the presentation laptop | Must | Team | In progress |
 
 ## Where to check the implementation
 
@@ -51,6 +52,7 @@ This backlog records the work for the Software Construction and Development seme
 - Previous scan results are persisted and displayed in the desktop app. [Scan history storage](../src/scan_history.py) · [Scan history panel](../src/scan_history_panel.py) · [Scan history tests](../tests/test_scan_history.py)
 - The previous scan details window includes a scrollbar. [Scan history panel](../src/scan_history_panel.py)
 - Advisory panel tests cover a successful refresh, failure, retry, and switching tabs while a request is running. [Advisory panel tests](../tests/test_advisory_panel.py)
+- Package Check tests use controlled API responses and real file hashes to exercise matches, mismatches, and failed verifications. [Package Check tests](../tests/test_pypi_verifier.py)
 - The team recorded its earlier Windows test results and test environment in the milestone report. [Integration testing](integration-testing.md)
 
 ## Presentation checks still open
@@ -58,6 +60,7 @@ This backlog records the work for the Software Construction and Development seme
 - [ ] Run `python -m pytest -q tests` on the presentation laptop and record the result.
 - [ ] Create and reload a baseline on that laptop, change a sample file, filter the comparison, and export the full CSV.
 - [ ] Use **Refresh Advisories** on the presentation network and open one real CISA article.
+- [ ] Use **Package Check** on the presentation network, show the PyPI JSON, then verify an original wheel and a changed copy with the same filename.
 - [ ] Review [the requirements](requirements.md) with all three members, export the reviewed PDF, and then mark **HG-05B** Done.
 
 ## Working rules
