@@ -5,7 +5,7 @@ from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import Thread
 import tkinter as tk
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from src.advisory_panel import AdvisoryPanel
@@ -15,6 +15,7 @@ from src.baseline_manager import (
     save_baseline,
     validate_baseline,
 )
+from src.baseline_history import (list_baseline_versions, save_baseline_version, load_baseline_version)
 from src.change_detector import compare_folder_with_baseline
 from src.csv_exporter import export_comparison_csv
 from src.desktop_theme import (
@@ -39,6 +40,48 @@ def save_in_background(folder, destination, results, *, exclusions=None):
     else:
         results.put((baseline, f"Baseline saved: {destination}"))
 
+
+
+def load_version_in_background(folder, version, results):
+    """Load a selected managed baseline version in the background."""
+    try:
+        baseline = load_baseline_version(folder, version)
+        version_info = next(
+            item
+            for item in list_baseline_versions(folder)
+            if item["version"] == version
+        )
+    except Exception as error:
+        results.put(
+            (None, f"Could not load baseline version {version}: {error}")
+        )
+    else:
+        payload = {
+            "baseline": baseline,
+            "version_info": version_info,
+        }
+        results.put(
+            (payload, f"Baseline Version {version} loaded successfully.")
+        )
+
+
+def save_version_in_background(folder, results, *, exclusions=None):
+    """Create and save a new managed baseline version in the background."""
+    try:
+        baseline = create_baseline(folder, exclusions=exclusions)
+        version_info = save_baseline_version(baseline, folder)
+    except Exception as error:
+        message = f"Could not save baseline version: {error}"
+        for note in getattr(error, "__notes__", ()):
+            message += f"\n{note}"
+        results.put((None, message))
+    else:
+        payload = {
+            "baseline": baseline,
+            "version_info": version_info,
+        }
+        message = f"Baseline Version {version_info['version']} saved successfully."
+        results.put((payload, message))
 
 def load_in_background(folder, source, results):
     try:
@@ -371,8 +414,16 @@ class FileMonitor(ttk.Frame):
         self.load = HoverButton(buttons, "Load Baseline", self.load_baseline)
         self.create.pack(side="left", fill="x", expand=True, padx=(0, 2))
         self.load.pack(side="left", fill="x", expand=True, padx=(2, 0))
+
+        self.version_history_button = HoverButton(
+            side, "Version History", self.show_version_history
+        )
+        self.version_history_button.grid(
+            row=11, column=0, sticky="ew", pady=(6, 0)
+        )
+
         self.compare = HoverButton(side, "Compare", self.compare_folder, "primary")
-        self.compare.grid(row=11, column=0, sticky="ew", pady=(6, 0))
+        self.compare.grid(row=12, column=0, sticky="ew", pady=(6, 0))
 
         schedule = ttk.Frame(self, style="Panel.TFrame", padding=(9, 5))
         schedule.grid(row=1, column=1, sticky="ew", pady=(6, 0))
@@ -407,7 +458,7 @@ class FileMonitor(ttk.Frame):
     def sync_controls(self):
         can_change_setup = not self.busy and not self.periodic_active
         set_enabled(self.choose, can_change_setup)
-        for button in (self.create, self.load):
+        for button in (self.create, self.load, self.version_history_button):
             set_enabled(button, self.folder is not None and can_change_setup)
         set_enabled(self.compare, self.baseline is not None and not self.busy)
         set_enabled(self.periodic_start, self.baseline is not None and not self.busy and not self.periodic_active)
@@ -428,13 +479,199 @@ class FileMonitor(ttk.Frame):
             self.sync_controls()
 
     def create_baseline(self):
-        name = filedialog.asksaveasfilename(
-            parent=self, title="Save a new baseline outside the monitored folder",
-            initialdir=str(self.folder.parent), initialfile="hashguard-baseline.json",
-            defaultextension=".json", filetypes=[("JSON files", "*.json")], confirmoverwrite=False)
-        if name:
-            rules = [line.strip() for line in self.rules.get("1.0", "end-1c").splitlines() if line.strip()]
-            self.start_baseline(name, partial(save_in_background, exclusions=rules), "Creating baseline…")
+        rules = [
+            line.strip()
+            for line in self.rules.get("1.0", "end-1c").splitlines()
+            if line.strip()
+        ]
+        self.run(
+            partial(save_version_in_background, exclusions=rules),
+            (self.folder,),
+            "Creating new baseline version...",
+            self.version_baseline_ready,
+        )
+
+    def show_version_history(self):
+        if self.folder is None:
+            return
+
+        if (
+            hasattr(self, "version_history_window")
+            and self.version_history_window.winfo_exists()
+        ):
+            self.version_history_window.lift()
+            return
+
+        window = tk.Toplevel(self)
+        self.version_history_window = window
+        window.title("Baseline Version History")
+        window.geometry("760x430")
+        window.minsize(620, 350)
+        window.transient(self)
+
+        container = ttk.Frame(window, padding=12)
+        container.pack(fill="both", expand=True)
+        container.columnconfigure(0, weight=1)
+        container.rowconfigure(2, weight=1)
+
+        ttk.Label(
+            container,
+            text="Baseline Version History",
+            font=("Segoe UI", 14, "bold"),
+        ).grid(row=0, column=0, sticky="w")
+
+        ttk.Label(
+            container,
+            text=f"Monitored folder: {self.folder}",
+            wraplength=700,
+        ).grid(row=1, column=0, sticky="w", pady=(5, 12))
+
+        table_frame = ttk.Frame(container)
+        table_frame.grid(row=2, column=0, sticky="nsew")
+        table_frame.columnconfigure(0, weight=1)
+        table_frame.rowconfigure(0, weight=1)
+
+        columns = ("version", "created", "status", "files")
+        tree = ttk.Treeview(
+            table_frame,
+            columns=columns,
+            show="headings",
+            selectmode="browse",
+            height=10,
+        )
+
+        tree.heading("version", text="Version")
+        tree.heading("created", text="Created")
+        tree.heading("status", text="Status")
+        tree.heading("files", text="Files")
+
+        tree.column("version", width=100, anchor="center")
+        tree.column("created", width=260, anchor="center")
+        tree.column("status", width=130, anchor="center")
+        tree.column("files", width=90, anchor="center")
+
+        scrollbar = ttk.Scrollbar(
+            table_frame,
+            orient="vertical",
+            command=tree.yview,
+        )
+        tree.configure(yscrollcommand=scrollbar.set)
+
+        tree.grid(row=0, column=0, sticky="nsew")
+        scrollbar.grid(row=0, column=1, sticky="ns")
+
+        self.version_history_tree = tree
+
+        def refresh_versions():
+            tree.delete(*tree.get_children())
+
+            try:
+                versions = list_baseline_versions(self.folder)
+            except Exception as error:
+                messagebox.showerror(
+                    "Version History Error",
+                    f"Could not read baseline history:\n{error}",
+                    parent=window,
+                )
+                return
+
+            for item in versions:
+                if item["error"] is not None:
+                    created = "N/A"
+                    status = "Corrupted"
+                    file_count = "N/A"
+                else:
+                    created = item["created_at"].replace("T", " ")
+                    created = created[:19]
+                    status = (
+                        "Complete" if item["complete"] else "Incomplete"
+                    )
+                    file_count = item["file_count"]
+
+                tree.insert(
+                    "",
+                    "end",
+                    iid=str(item["version"]),
+                    values=(
+                        f"Version {item['version']}",
+                        created,
+                        status,
+                        file_count,
+                    ),
+                )
+
+            if not versions:
+                self.status.set("No saved baseline versions found for this folder.")
+
+        self.refresh_version_history = refresh_versions
+
+        buttons = ttk.Frame(container)
+        buttons.grid(row=3, column=0, sticky="e", pady=(12, 0))
+
+        HoverButton(
+            buttons,
+            "Refresh",
+            refresh_versions,
+            "secondary",
+        ).pack(side="left", padx=4)
+
+        HoverButton(
+            buttons,
+            "Load Selected Version",
+            self.load_selected_version,
+            "primary",
+        ).pack(side="left", padx=4)
+
+        HoverButton(
+            buttons,
+            "Close",
+            window.destroy,
+            "quiet",
+        ).pack(side="left", padx=4)
+
+        tree.bind(
+            "<Double-1>",
+            lambda _event: self.load_selected_version(),
+        )
+
+        refresh_versions()
+
+    def load_selected_version(self):
+        tree = getattr(self, "version_history_tree", None)
+
+        if tree is None or not tree.winfo_exists():
+            return
+
+        selection = tree.selection()
+        if not selection:
+            messagebox.showwarning(
+                "Select a Version",
+                "Please select a baseline version first.",
+                parent=self,
+            )
+            return
+
+        try:
+            version = int(selection[0])
+        except ValueError:
+            messagebox.showerror(
+                "Invalid Selection",
+                "The selected version number is invalid.",
+                parent=self,
+            )
+            return
+
+        window = getattr(self, "version_history_window", None)
+
+        if window is not None and window.winfo_exists():
+            window.destroy()
+
+        self.run(
+            load_version_in_background,
+            (self.folder, version),
+            f"Loading Baseline Version {version}...",
+            self.version_baseline_ready,
+        )
 
     def load_baseline(self):
         name = filedialog.askopenfilename(
@@ -522,6 +759,32 @@ class FileMonitor(ttk.Frame):
         self.pane.set_busy(None)
         finished(value, message)
         self.sync_controls()
+
+    def version_baseline_ready(self, payload, message):
+        if payload is None:
+            self.status.set(message)
+            return
+
+        baseline = payload["baseline"]
+        info = payload["version_info"]
+
+        self.baseline = baseline
+        self.baseline_file = Path(info["path"])
+
+        state = "Complete" if info["complete"] else "Incomplete"
+        self.baseline_text.set(
+            f"Version {info['version']}\n"
+            f"{state} | {info['file_count']} files"
+        )
+
+        errors = baseline["failed_files"]
+        if errors:
+            message += (
+                f"\n{len(errors)} errors. "
+                f"First: {errors[0]['path']} - {errors[0]['error']}"
+            )
+
+        self.status.set(message)
 
     def baseline_ready(self, baseline, message):
         self.baseline = baseline
