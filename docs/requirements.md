@@ -12,7 +12,7 @@
 | Siaf Akbar | 43 |
 | Mushaf Mashood | 39 |
 
-**Document status** — Presentation draft awaiting group review. The published PDF is the earlier assignment draft. Task HG-05B covers the review and PDF update.
+**Document status** - Final, reviewed and approved by all three group members on 17 December 2026.
 
 ## Problem, objectives, and users
 
@@ -41,6 +41,7 @@ Students can check project folders, developers can check source code or configur
 | FR-15 | Distinguish an actual hash mismatch from a failed verification. Explain a missing release, an unlisted file, an invalid digest, a network failure, or a local read error. Editing the selected file or release in the form must clear the previous result. |
 | FR-16 | Store each completed comparison in local JSON history with its folder, timestamp, file results, counts, and verification status. Let users browse earlier scans and open their details. |
 | FR-17 | With a baseline loaded, allow repeated comparisons at a user-selected interval from 1 to 1440 minutes while the application is open. Start immediately, avoid overlapping comparisons, and let the user stop future scans. |
+| FR-18 | Maintain a history of managed baseline versions for the monitored folder. Display each version's creation time, completion status, and file count, and allow the user to select and load a saved version. |
 
 ## Acceptance conditions
 
@@ -68,6 +69,12 @@ For example, if a previously scanned `private/` folder becomes inaccessible, its
 1. Start with `notes.txt`, `keep.txt`, `old.txt`, `debug.log`, and `cache/temp.txt`. Create a baseline with `*.log` and `cache/` on separate lines. The first rule matches filenames at any depth. The second excludes the root-relative `cache/` folder and its contents.
 2. Edit `notes.txt`, delete `old.txt`, create `new.txt`, and leave `keep.txt` alone. With two complete scans, expect one **Modified**, one **Deleted**, one **Added**, and one **Unchanged**. The total must be four. Editing the exclusion box after saving the baseline must have no effect on this comparison.
 3. Select **Modified** under **Show files**. Only `notes.txt` should appear in the file list. Click **Export Full CSV**. The exported file must include all four file results and two scan completion records. Even a comparison with zero file results must export the header and both completion records.
+
+### Check baseline version history
+
+1. Create a baseline and confirm that it appears in Version History with its version number, creation time, completion status, and file count.
+2. Create another baseline version and confirm that both versions remain available in the history.
+3. Select an earlier version and load it. The application must report successful loading and use that version as the reference baseline for subsequent comparisons.
 
 ### Check web scraping and offline behavior
 
@@ -99,7 +106,7 @@ For example, if a previously scanned `private/` folder becomes inaccessible, its
 
 - **Must have** — Folder selection, recursive scanning, SHA-256 hashing, baseline creation and validation, exclusions, change detection, verification errors, baseline preservation, readable results, HTML advisory scraping, PyPI API verification, and retrieval failure handling.
 - **Should have** — Desktop controls for the monitoring workflow, CSV export, status filtering, and a responsive interface during background work.
-- **Could have** — The team implemented scan history and periodic scans. Managed baseline versions remain future work. Users can already save separate baseline files under different names.
+- **Could have** - The team additionally implemented scan history, periodic scanning, and managed baseline version history.
 
 ## Assumptions, constraints, and limitations
 
