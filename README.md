@@ -27,7 +27,7 @@ Manually checking a collection of files for changes takes time. A file can keep 
 
 ## Run on Windows
 
-The project was developed with Python 3.14 and Tkinter on Windows. Open PowerShell in the HashGuard folder containing `src`, `tests`, and `README.md`. Use the same Python interpreter to install the dependencies and launch the app.
+The project was developed and tested with Python 3.15.2 and Tkinter on Windows. Open PowerShell in the HashGuard folder containing `src`, `tests`, and `README.md`. Use the same Python interpreter to install the dependencies and launch the app.
 
 ```powershell
 python -m pip install requests beautifulsoup4 pytest
@@ -54,6 +54,10 @@ python -m pytest -q tests
 With a folder and baseline selected, choose an interval from 1 to 1440 minutes and click **Start** in File Monitor. The first comparison runs immediately. Further comparisons run while the app is open. **Stop** cancels future comparisons and allows a scan already in progress to finish.
 
 Open **Scan History** after a manual or scheduled comparison. Select a record and click **View Details** to see its verification status, totals and file results. HashGuard stores history locally in `data/scan_history.json`. Git ignores the generated `data/` folder.
+
+## Try Baseline Version History
+
+Create a baseline for a monitored folder. Open **Version History** to view its saved versions, creation timestamps, completion statuses, and file counts. Create another baseline to add a new version. Select an earlier version and click **Load Selected Version** to restore it as the active comparison baseline.
 
 ## Try Security Advisories
 
@@ -103,15 +107,15 @@ A **Modified** result means the file contents differ from the baseline. The user
 
 ## Current project status and documentation
 
-The desktop app includes file monitoring, exclusions, search and filtering, full CSV export, the CISA advisory panel, PyPI package verification, scan history, and periodic scanning. The presentation checklist includes checking both web features on the presentation network and completing the group requirements review.
+The desktop app includes file monitoring, exclusions, search and filtering, full CSV export, the CISA advisory panel, PyPI package verification, scan history, periodic scanning, and managed baseline version history. All three group members reviewed and approved the final requirements on 17 December 2026.
 
 - [Semester requirements](docs/requirements.md)
-- [Earlier requirements PDF](docs/HashGuardInitialRequirements.pdf)
+- [Final approved requirements PDF](docs/HashGuardInitialRequirements.pdf)
 - [Product backlog](docs/backlog.md)
 - [Course alignment](docs/course-alignment.md)
 - [Integration testing and recorded milestone results](docs/integration-testing.md)
 
-The PDF is the earlier assignment draft. Task **HG-05B** tracks exporting the reviewed requirements. Managed baseline version history is optional future work.
+The PDF contains the final group-reviewed requirements, including the implemented managed baseline version history feature. The Markdown requirements document is maintained at `docs/requirements.md`.
 
 ## Repository conventions
 
