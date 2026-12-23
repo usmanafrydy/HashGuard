@@ -27,24 +27,27 @@ Manually checking a collection of files for changes takes time. A file can keep 
 
 ## Run on Windows
 
-The project was developed and tested with Python 3.15.2 and Tkinter on Windows. Open PowerShell in the HashGuard folder containing `src`, `tests`, and `README.md`. Use the same Python interpreter to install the dependencies and launch the app.
+Extract the ZIP into a writable folder. Open PowerShell in the `HashGuard` folder that contains `src`, `tests`, `wheelhouse`, and `requirements.txt`. Use 64-bit Python 3.14 for Windows with Tkinter and pip to install the bundled dependencies offline.
 
 ```powershell
-python -m pip install requests beautifulsoup4 pytest
-python -m src.desktop_app
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --no-index --find-links .\wheelhouse -r requirements.txt
+.\.venv\Scripts\python.exe -m src.desktop_app
 ```
+
+For a different compatible Python installation, use `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` with internet access in the installation step. Security Advisories and Package Check use the internet. File scanning, version history and CSV export work offline.
 
 Run the full test suite from the same folder.
 
 ```powershell
-python -m pytest -q tests
+.\.venv\Scripts\python.exe -m pytest -q tests
 ```
 
 ## Try File Monitor
 
 1. Create a sample folder with `notes.txt`, `keep.txt`, and `debug.log`. Click **Choose Folder** and select it.
 2. Enter `*.log` in the exclusions box. Put each rule on its own line. A rule such as `cache/` excludes that folder at the root of the selected directory.
-3. Click **Create Baseline** and save a new JSON file outside the monitored folder. On a later visit, select the same folder and use **Load Baseline**.
+3. Click **Create Baseline**. HashGuard saves a numbered JSON version under `%USERPROFILE%\.hashguard\baselines`. Choose a sample folder outside that storage location. To reuse the baseline, select the same folder, open **Version History**, select a version and click **Load Selected Version**. Use **Load Baseline** to open a separate JSON baseline.
 4. Edit `notes.txt`, leave `keep.txt` as it is, and click **Compare**. Expect **Modified** for `notes.txt` and **Unchanged** for `keep.txt`. The saved exclusion rule keeps `debug.log` out of the results.
 5. Click the **Modified** count above the file list. Use **Find path** to narrow the results and **View hashes** to inspect a file. The counts and verification errors describe the whole scan. The **Motion** button switches interface animations on or off.
 6. Click **Export Full CSV** and save the report outside the monitored folder. Its file rows include both `notes.txt` and `keep.txt`. It also includes scan completion information and any recorded errors.
@@ -111,6 +114,7 @@ The desktop app includes file monitoring, exclusions, search and filtering, full
 
 - [Semester requirements](docs/requirements.md)
 - [Final approved requirements PDF](docs/HashGuardInitialRequirements.pdf)
+- [Team work distribution](docs/work_distribution.pdf)
 - [Product backlog](docs/backlog.md)
 - [Course alignment](docs/course-alignment.md)
 - [Integration testing and recorded milestone results](docs/integration-testing.md)
