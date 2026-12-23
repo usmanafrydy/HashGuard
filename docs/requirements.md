@@ -124,4 +124,4 @@ For example, if a previously scanned `private/` folder becomes inaccessible, its
 - [Product backlog and presentation checklist](backlog.md)
 - [Course alignment](course-alignment.md)
 - [Integration tests and recorded milestone results](integration-testing.md)
-- [Earlier requirements PDF](HashGuardInitialRequirements.pdf)
+- [Final approved requirements PDF](HashGuardInitialRequirements.pdf)

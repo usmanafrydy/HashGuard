@@ -75,3 +75,89 @@ The [six advisory tests](../tests/test_advisory_integration.py) supply local res
 - **Files changing during verification.** The hasher checks the opened file's identity, size and modification time and checks the path again after reading. Observed replacement, disappearance or unavailable identity produces a failed verification. A file can still change after the final check. [File verification tests](../tests/test_file_verification.py)
 
 Advisory tests run offline. They verify behavior for the supplied HTML and simulated transport failures, so live site availability and compatibility with future site layouts require separate checks. Desktop tests run without a graphical display. Their scope ends at the worker queue; Tk event-loop scheduling, button states, rendering and responsiveness require a separate UI check. Permission and publication failures are selectively injected so results do not depend on the machine's access permissions.
+
+## Final Classroom ZIP verification — 23 December 2026
+
+The final verification was performed using the extracted contents of Usman's submitted `HashGuard(2).zip`, rather than the development repository.
+
+### Environment and dependency installation
+
+| Item | Verified result |
+| --- | --- |
+| Operating system | Windows 64-bit |
+| Python | 3.14.11 |
+| Dependency source | Bundled `wheelhouse` directory |
+| Installation | Successful offline installation of all 14 bundled packages |
+| Dependency check | `pip check` reported no broken requirements |
+
+Dependencies were installed using:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --no-index --find-links=wheelhouse -r requirements.txt
+```
+
+### Automated test suite
+
+The complete test suite was executed with:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests
+```
+
+| Result | Count |
+| --- | ---: |
+| Passed | 198 |
+| Skipped | 2 |
+| Subtests passed | 51 |
+| Failed | 0 |
+
+The two skipped tests concern symbolic-link creation:
+
+- `tests/test_file_scanner.py:66`
+- `tests/test_recursive_scanner.py:70`
+
+Both were skipped because Windows returned `WinError 1314`, indicating that the environment did not permit the required symbolic-link creation. These were environment-related skips, not test failures.
+
+### Desktop application launch
+
+The desktop application was launched successfully using:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.desktop_app
+```
+
+The application opened successfully.
+
+### Manual functional verification
+
+The following features were manually checked in the extracted Classroom ZIP:
+
+| Feature | Verified outcome |
+| --- | --- |
+| Baseline creation | Baseline created successfully with exclusion rules. |
+| File comparison | Modified and unchanged files were identified correctly. |
+| Exclusions | Excluded `.log` files did not appear in comparison results. |
+| Filtering and search | Status filtering and path search worked. |
+| Hash inspection | File hashes could be viewed. |
+| CSV export | Full comparison report exported successfully. |
+| Scan History | Previous scans and their details could be viewed. |
+| Baseline Version History | Multiple versions were available and an earlier version could be loaded. |
+| Periodic scanning | Immediate and subsequent scheduled scans worked; Stop prevented future scans. |
+| Security Advisories | CISA advisories refreshed successfully. |
+| Package Check | Original PyPI wheel returned Hash match. |
+| Package Check mismatch | A changed copy with the same filename returned Hash mismatch, with 32 of 32 digest bytes differing. |
+
+### Presentation laptop verification
+
+The team confirmed that Usman also tested the presentation build on the presentation laptop. The team-reported checks included:
+
+1. Running the automated test suite.
+2. Creating and reloading a baseline, modifying a sample file, filtering results, and exporting the full CSV.
+3. Refreshing CISA advisories and opening a live article.
+4. Displaying the PyPI JSON response and verifying both the original wheel and a changed copy with the same filename.
+
+These presentation-laptop results are recorded as team-confirmed checks.
+
+### Final verification conclusion
+
+The extracted Classroom ZIP passed the automated test suite with 198 passed tests, 2 environment-related skips, and 51 passing subtests. The desktop application launched successfully, and the listed manual functional checks were completed. No automated test failures were reported.
